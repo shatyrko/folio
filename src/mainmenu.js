@@ -46,7 +46,7 @@ export const mainMenu = () => [
   { text: 'Settings…', icon: 'settings', keys: 'Ctrl+,', run: () => settings() },
   '-',
   { text: 'Keyboard Shortcuts…', icon: 'keyboard', run: () => dialog('Keys') },
-  { text: 'About Kith…', icon: 'info', run: () => dialog('About') },
+  { text: 'About Folio…', icon: 'info', run: () => dialog('About') },
   '-',
   { text: 'Minimize', icon: 'minus', run: () => shell.minimize() },
   { text: 'Quit', icon: 'quit', keys: 'Ctrl+Q', run: quit },

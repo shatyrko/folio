@@ -98,6 +98,8 @@ fn parse_line(raw: &str) -> Option<Line> {
         Some((g, n)) => (Some(g.to_string()), n.to_uppercase()),
         None => (None, first.to_uppercase()),
     };
+    // files from the time when Folio was called Kith
+    let name = name.strip_prefix("X-KITH-").map(|n| format!("X-FOLIO-{n}")).unwrap_or(name);
     let mut params = vec![];
     for p in parts {
         match p.split_once('=') {
@@ -597,12 +599,12 @@ fn card_to_contact(lines: Vec<Line>) -> Contact {
             "X-ABSHOWAS" => {
                 if v.eq_ignore_ascii_case("COMPANY") { c.kind = "org".into() }
             }
-            "KEY" | "X-KITH-KEY" => {
+            "KEY" | "X-FOLIO-KEY" => {
                 let enc = l.param("ENCODING").is_some();
                 if enc && l.name == "KEY" {
                     c.extra.push(l.raw.clone());
                 } else {
-                    let label = if l.name == "X-KITH-KEY" {
+                    let label = if l.name == "X-FOLIO-KEY" {
                         group_labels.get(l.group.as_deref().unwrap_or("")).cloned().unwrap_or_else(|| "pgp".into())
                     } else {
                         l.types().first().cloned().unwrap_or_else(|| "key".into())
@@ -610,22 +612,22 @@ fn card_to_contact(lines: Vec<Line>) -> Contact {
                     c.keys.push(Labeled::new(&label, &unescape(v)));
                 }
             }
-            "X-KITH-FIELD" => {
+            "X-FOLIO-FIELD" => {
                 let label = group_labels.get(l.group.as_deref().unwrap_or("")).cloned().unwrap_or_default();
                 c.custom.push(Labeled::new(&label, &unescape(v)));
             }
-            "X-KITH-FAVORITE" => {
+            "X-FOLIO-FAVORITE" => {
                 c.favorite = v.trim() == "1";
                 favorite_seen = true;
             }
-            "X-KITH-LOG" => c.log.push(LogEntry {
+            "X-FOLIO-LOG" => c.log.push(LogEntry {
                 date: l.param("DATE").unwrap_or("").to_string(),
                 kind: l.param("KIND").unwrap_or("note").to_lowercase(),
                 text: unescape(v),
             }),
-            "X-KITH-TOUCH" => c.every_days = v.trim().parse().unwrap_or(0),
-            "X-KITH-SAMPLE" => c.sample = v.trim() == "1",
-            "X-KITH-CREATED" => c.created = v.trim().parse().unwrap_or(0),
+            "X-FOLIO-TOUCH" => c.every_days = v.trim().parse().unwrap_or(0),
+            "X-FOLIO-SAMPLE" => c.sample = v.trim() == "1",
+            "X-FOLIO-CREATED" => c.created = v.trim().parse().unwrap_or(0),
             "REV" => c.updated = parse_rev(v).unwrap_or(0),
             _ => {
                 used = false;
@@ -799,7 +801,7 @@ pub fn write(c: &Contact) -> String {
     let mut o = Out { lines: vec![], group: 0 };
     o.lines.push("BEGIN:VCARD".into());
     o.lines.push("VERSION:3.0".into());
-    o.lines.push("PRODID:-//Kith//EN".into());
+    o.lines.push("PRODID:-//Folio//EN".into());
     o.plain("UID", "", &escape(&c.id));
     let n = &c.name;
     o.plain("N", "", &format!("{};{};{};{};{}", escape(&n.family), escape(&n.given), escape(&n.middle), escape(&n.prefix), escape(&n.suffix)));
@@ -888,7 +890,7 @@ pub fn write(c: &Contact) -> String {
         o.grouped("X-ABRELATEDNAMES", "", &escape(&r.value), &apple_label(&r.label));
     }
     for k in c.keys.iter().filter(|k| !k.value.is_empty()) {
-        o.grouped("X-KITH-KEY", "", &escape(&k.value), &k.label);
+        o.grouped("X-FOLIO-KEY", "", &escape(&k.value), &k.label);
     }
     if !c.notes.is_empty() {
         o.plain("NOTE", "", &escape(&c.notes));
@@ -927,23 +929,23 @@ pub fn write(c: &Contact) -> String {
         o.plain("X-ABShowAs", "", "COMPANY");
     }
     for f in c.custom.iter().filter(|f| !f.value.is_empty()) {
-        o.grouped("X-KITH-FIELD", "", &escape(&f.value), &f.label);
+        o.grouped("X-FOLIO-FIELD", "", &escape(&f.value), &f.label);
     }
     if c.favorite {
-        o.plain("X-KITH-FAVORITE", "", "1");
+        o.plain("X-FOLIO-FAVORITE", "", "1");
     }
     for l in &c.log {
         let word = |s: &str| s.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-').collect::<String>();
-        o.plain("X-KITH-LOG", &format!("DATE={};KIND={}", word(&l.date), word(&l.kind)), &escape(&l.text));
+        o.plain("X-FOLIO-LOG", &format!("DATE={};KIND={}", word(&l.date), word(&l.kind)), &escape(&l.text));
     }
     if c.every_days > 0 {
-        o.plain("X-KITH-TOUCH", "", &c.every_days.to_string());
+        o.plain("X-FOLIO-TOUCH", "", &c.every_days.to_string());
     }
     if c.sample {
-        o.plain("X-KITH-SAMPLE", "", "1");
+        o.plain("X-FOLIO-SAMPLE", "", "1");
     }
     if c.created > 0 {
-        o.plain("X-KITH-CREATED", "", &c.created.to_string());
+        o.plain("X-FOLIO-CREATED", "", &c.created.to_string());
     }
     o.plain("REV", "", &fmt_rev(if c.updated > 0 { c.updated } else { now() }));
     for x in &c.extra {
@@ -964,6 +966,16 @@ mod tests {
     use super::*;
 
     const APPLE: &str = "BEGIN:VCARD\r\nVERSION:3.0\r\nPRODID:-//Apple Inc.//iPhone OS 17//EN\r\nN:Doe;Jane;Q.;Dr.;PhD\r\nFN:Dr. Jane Q. Doe PhD\r\nNICKNAME:JD\r\nORG:Acme\\, Inc.;Research\r\nTITLE:Chief\r\nitem1.TEL;type=pref:+1 555 0100\r\nitem1.X-ABLabel:_$!<Mobile>!$_\r\nTEL;type=WORK;type=VOICE:+1 555 0101\r\nitem2.EMAIL;type=INTERNET:jane@example.com\r\nitem2.X-ABLabel:Side gig\r\nitem3.ADR;type=HOME:;;1 Main St;Springfield;IL;62701;USA\r\nitem3.X-ABLabel:_$!<Home>!$_\r\nBDAY:1985-03-07\r\nitem4.X-ABDATE;type=pref:1604-06-01\r\nitem4.X-ABLabel:_$!<Anniversary>!$_\r\nitem5.X-ABRELATEDNAMES:John Doe\r\nitem5.X-ABLabel:_$!<Spouse>!$_\r\nNOTE:Line one\\nLine two\r\nX-SOMETHING-ELSE:keep me\r\nEND:VCARD\r\n";
+
+    #[test]
+    fn files_of_the_old_name_are_read_and_written_with_the_new_one() {
+        for c in crate::samples::contacts() {
+            let text = write(&c);
+            let old = text.replace("X-FOLIO-", "X-KITH-");
+            assert!(old.contains("X-KITH-SAMPLE") && !text.contains("KITH"));
+            assert_eq!(write(&parse(&old)[0]), write(&parse(&text)[0]), "{}", c.id);
+        }
+    }
 
     #[test]
     fn reads_an_apple_card() {

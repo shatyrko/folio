@@ -1,10 +1,10 @@
-//! Conversion between Kith's [`Contact`] and the People API `Person` resource (as `serde_json::Value`).
+//! Conversion between Folio's [`Contact`] and the People API `Person` resource (as `serde_json::Value`).
 //!
 //! What Google can hold is mapped both ways; what it cannot (time zone, coordinates, pronouns, keys, interests,
 //! social profiles, the company-card flag, unknown vCard lines) stays local and is never touched by a sync.
-//! Conversely, things Kith does not model are preserved on Google when a contact is updated: see [`merge_for_update`].
+//! Conversely, things Folio does not model are preserved on Google when a contact is updated: see [`merge_for_update`].
 //!
-//! Label vocabulary: Kith uses lowercase words ("mobile", "home fax"), Google uses camelCase codes ("homeFax") and
+//! Label vocabulary: Folio uses lowercase words ("mobile", "home fax"), Google uses camelCase codes ("homeFax") and
 //! free text for custom labels. Both directions go through small tables; anything not in a table is a custom label
 //! and travels unchanged.
 
@@ -22,7 +22,7 @@ pub const GROUP_MY_CONTACTS: &str = "contactGroups/myContacts";
 /// The system group behind the star: ↔ `Contact::favorite`.
 pub const GROUP_STARRED: &str = "contactGroups/starred";
 
-// ───────────────────────────── label tables: (Google code, Kith label) ─────────────────────────────
+// ───────────────────────────── label tables: (Google code, Folio label) ─────────────────────────────
 
 const PHONE_TYPES: &[(&str, &str)] = &[
     ("mobile", "mobile"),
@@ -110,7 +110,7 @@ fn is_primary(item: &Value) -> bool {
         || m.and_then(|m| m.get("sourcePrimary")).and_then(Value::as_bool).unwrap_or(false)
 }
 
-/// The item Kith treats as "the" one for singleton fields: the primary one, else the first.
+/// The item Folio treats as "the" one for singleton fields: the primary one, else the first.
 fn primary_item(items: &[Value]) -> Option<&Value> {
     items.iter().find(|i| is_primary(i)).or_else(|| items.first())
 }
@@ -296,7 +296,7 @@ pub fn person_to_contact(person: &Value, group_names: &HashMap<String, String>) 
     c
 }
 
-/// URL of the contact's own (non-default) photo, sized for Kith (about 256 px), if there is one.
+/// URL of the contact's own (non-default) photo, sized for Folio (about 256 px), if there is one.
 pub fn photo_url(person: &Value) -> Option<String> {
     let photos = list(person, "photos");
     let real = |p: &&Value| p.get("default").and_then(Value::as_bool) != Some(true) && !text(p, "url").is_empty();
@@ -530,7 +530,7 @@ pub fn apply_remote(local: &mut Contact, remote: Contact) {
 
 // ───────────────────────────── preparing an update without losing Google-only data ─────────────────────────────
 
-/// (list field, fields that identify an item, fields Kith does not model but Google keeps on the item).
+/// (list field, fields that identify an item, fields Folio does not model but Google keeps on the item).
 const PRESERVE: &[(&str, &[&str], &[&str])] = &[
     ("emailAddresses", &["value"], &["displayName"]),
     (
@@ -551,7 +551,7 @@ fn identity(item: &Value, keys: &[&str]) -> String {
 
 /// Turns `ours` (from [`contact_to_person`]) into the body of an `updateContact` call: starts from the freshly read
 /// `remote` person so that (a) the etag and contact source are the current ones, (b) sub-fields of an item that
-/// Kith does not model (organization dates, e-mail display names, nickname types, …) survive, and (c) memberships
+/// Folio does not model (organization dates, e-mail display names, nickname types, …) survive, and (c) memberships
 /// in Google system groups other than "My Contacts" and the star are kept. Labels in `group_resources` follow `ours`.
 pub fn merge_for_update(remote: &Value, ours: Value, group_resources: &HashMap<String, String>) -> Value {
     let mut out = match ours {
@@ -576,7 +576,7 @@ pub fn merge_for_update(remote: &Value, ours: Value, group_resources: &HashMap<S
             }
         }
     }
-    // names: the phonetic extras Kith has no field for
+    // names: the phonetic extras Folio has no field for
     if let Some(Value::Array(items)) = out.get_mut("names") {
         if let (Some(Value::Object(m)), Some(prev)) = (items.first_mut(), primary_item(list(remote, "names"))) {
             for k in ["phoneticFullName", "phoneticHonorificPrefix", "phoneticHonorificSuffix"] {

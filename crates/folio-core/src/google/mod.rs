@@ -2,7 +2,7 @@
 //!
 //! The module is split in four layers so each can be tested alone:
 //!
-//! * [`mapping`]: pure functions between Kith's [`Contact`](crate::model::Contact) and the People API `Person` JSON.
+//! * [`mapping`]: pure functions between Folio's [`Contact`](crate::model::Contact) and the People API `Person` JSON.
 //! * [`api`]: the [`api::PeopleApi`] trait and its blocking HTTP implementation ([`api::HttpPeopleApi`]).
 //! * [`oauth`]: sign-in (OAuth 2.0 for installed apps, loopback redirect with PKCE), token refresh and token storage.
 //! * [`sync`]: the sync engine ([`sync::sync`]) working against any `PeopleApi`, so it is tested with an in-memory fake.

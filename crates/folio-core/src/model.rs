@@ -131,7 +131,7 @@ pub struct Contact {
     pub every_days: u32,
     /// A made-up test contact: never sent to Google, and removed by "Remove test contacts".
     pub sample: bool,
-    /// vCard lines Kith does not know, kept as they were so that nothing is lost on a round trip.
+    /// vCard lines Folio does not know, kept as they were so that nothing is lost on a round trip.
     pub extra: Vec<String>,
     /// Unix seconds.
     pub created: u64,

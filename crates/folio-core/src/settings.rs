@@ -1,4 +1,4 @@
-//! App settings (`~/.config/kith/settings.json`): look, sorting, smart lists, field templates, Google account.
+//! App settings (`~/.config/folio/settings.json`): look, sorting, smart lists, field templates, Google account.
 
 use crate::fields::{builtin_templates, Template};
 use serde::{Deserialize, Serialize};
@@ -68,9 +68,9 @@ pub struct GoogleSettings {
     pub client_secret: String,
     /// The account's e-mail address once signed in.
     pub account: String,
-    /// Changes made in Kith are sent to Google. Off until you have checked a first read-only sync.
+    /// Changes made in Folio are sent to Google. Off until you have checked a first read-only sync.
     pub two_way: bool,
-    /// With `two_way`: contacts deleted in Kith are deleted on Google too (Google keeps them 30 days in its trash).
+    /// With `two_way`: contacts deleted in Folio are deleted on Google too (Google keeps them 30 days in its trash).
     pub allow_deletes: bool,
     /// A manual two-way sync has been run: only then may the automatic sync write to Google.
     pub two_way_confirmed: bool,
@@ -115,7 +115,7 @@ impl Settings {
         let base = std::env::var("XDG_CONFIG_HOME").ok().filter(|x| !x.is_empty()).map(PathBuf::from).unwrap_or_else(|| {
             PathBuf::from(std::env::var("HOME").unwrap_or_else(|_| ".".into())).join(".config")
         });
-        base.join("kith").join("settings.json")
+        base.join("folio").join("settings.json")
     }
 
     pub fn load() -> Settings {

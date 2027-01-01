@@ -1,7 +1,7 @@
-//! Writes the test contacts into a folder: `cargo run -p kith-core --example demo -- <folder>`
-//! (for pictures and for trying the app beside your own address book: `KITH_DATA_DIR=<folder> kith`).
+//! Writes the test contacts into a folder: `cargo run -p folio-core --example demo -- <folder>`
+//! (for pictures and for trying the app beside your own address book: `FOLIO_DATA_DIR=<folder> folio`).
 
-use kith_core::{samples, store::Store};
+use folio_core::{samples, store::Store};
 
 fn main() {
     let dir = std::env::args().nth(1).expect("usage: demo <folder>");

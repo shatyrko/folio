@@ -26,7 +26,7 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 pub const SCOPE_CONTACTS: &str = "https://www.googleapis.com/auth/contacts";
-/// What Kith asks for: read/write contacts, and the account's e-mail address to show which account is connected.
+/// What Folio asks for: read/write contacts, and the account's e-mail address to show which account is connected.
 pub const SCOPES: &str = "https://www.googleapis.com/auth/contacts openid email";
 
 /// Google's endpoints; replaceable for tests.
@@ -206,7 +206,7 @@ pub fn start_with(client_id: &str, client_secret: &str, endpoints: Endpoints, st
 fn page(title: &str, message: &str) -> String {
     let esc = |s: &str| s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
     format!(
-        "<!doctype html><html><head><meta charset=\"utf-8\"><title>Kith</title><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\
+        "<!doctype html><html><head><meta charset=\"utf-8\"><title>Folio</title><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\
          <style>body{{font-family:system-ui,sans-serif;background:#f4f1ea;color:#2a2a2a;display:grid;place-items:center;height:100vh;margin:0}}\
          main{{max-width:28rem;padding:2rem;text-align:center}}h1{{font-size:1.4rem}}@media(prefers-color-scheme:dark){{body{{background:#1f1f1f;color:#e6e6e6}}}}</style></head>\
          <body><main><h1>{}</h1><p>{}</p></main></body></html>",
@@ -239,7 +239,7 @@ fn read_request_line(stream: &mut TcpStream) -> Option<String> {
 }
 
 fn http() -> Client {
-    Client::builder().user_agent(concat!("kith/", env!("CARGO_PKG_VERSION"))).connect_timeout(Duration::from_secs(15)).timeout(Duration::from_secs(30)).build().unwrap_or_else(|_| Client::new())
+    Client::builder().user_agent(concat!("folio/", env!("CARGO_PKG_VERSION"))).connect_timeout(Duration::from_secs(15)).timeout(Duration::from_secs(30)).build().unwrap_or_else(|_| Client::new())
 }
 
 impl LoginHandle {
@@ -266,16 +266,16 @@ impl LoginHandle {
             let Some(line) = read_request_line(&mut stream) else { continue };
             match parse_redirect(&line, &self.state) {
                 Ok(Redirect::Code(c)) => {
-                    respond(&mut stream, "200 OK", &page("Kith is connected to Google", "You can close this tab and go back to Kith."));
+                    respond(&mut stream, "200 OK", &page("Folio is connected to Google", "You can close this tab and go back to Folio."));
                     break c;
                 }
                 Ok(Redirect::Denied(e)) => {
-                    respond(&mut stream, "200 OK", &page("Sign-in was cancelled", "Google did not give Kith access. You can close this tab and try again in Kith."));
+                    respond(&mut stream, "200 OK", &page("Sign-in was cancelled", "Google did not give Folio access. You can close this tab and try again in Folio."));
                     return Err(Error::Denied(e));
                 }
-                Ok(Redirect::Ignore) => respond(&mut stream, "404 Not Found", &page("Nothing here", "Kith is waiting for the Google sign-in to finish.")),
+                Ok(Redirect::Ignore) => respond(&mut stream, "404 Not Found", &page("Nothing here", "Folio is waiting for the Google sign-in to finish.")),
                 // somebody else knocked on the port: refuse and keep waiting for the real answer
-                Err(_) => respond(&mut stream, "400 Bad Request", &page("This sign-in link is not valid", "Start the sign-in again from Kith.")),
+                Err(_) => respond(&mut stream, "400 Bad Request", &page("This sign-in link is not valid", "Start the sign-in again from Folio.")),
             }
         };
         let tokens = self.exchange(&code)?;
@@ -304,7 +304,7 @@ impl LoginHandle {
         }
         let mut t = tokens_from(&v)?;
         if t.refresh_token.is_none() {
-            return Err(Error::Protocol("Google did not return a refresh token; remove Kith under myaccount.google.com/permissions and sign in again".into()));
+            return Err(Error::Protocol("Google did not return a refresh token; remove Folio under myaccount.google.com/permissions and sign in again".into()));
         }
         t.email = v.get("id_token").and_then(Value::as_str).and_then(email_from_id_token).unwrap_or_default();
         if t.email.is_empty() {
@@ -432,7 +432,7 @@ pub fn sign_out_with(store: &TokenStore, endpoints: &Endpoints, _settings: &Goog
 
 // ───────────────────────────── token storage ─────────────────────────────
 
-const KEYRING_SERVICE: &str = "kith";
+const KEYRING_SERVICE: &str = "folio";
 const KEYRING_USER: &str = "google-refresh-token";
 
 /// Where the refresh token is kept.
@@ -442,7 +442,7 @@ pub enum StoredIn {
     File(PathBuf),
 }
 
-/// Keeps the refresh token in the Secret Service (via `keyring`), falling back to `~/.config/kith/google-token.json` (0600).
+/// Keeps the refresh token in the Secret Service (via `keyring`), falling back to `~/.config/folio/google-token.json` (0600).
 #[derive(Clone, Debug)]
 pub struct TokenStore {
     file: PathBuf,

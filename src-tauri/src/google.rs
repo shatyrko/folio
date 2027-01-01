@@ -1,10 +1,10 @@
 //! Google Contacts: signing in, and the sync by hand and by the clock.
 
 use crate::{err, AppState, Cmd};
-use kith_core::google::api::{ApiError, HttpPeopleApi};
-use kith_core::google::oauth::{self, TokenStore};
-use kith_core::google::sync::{self, SyncOptions, SyncReport, SyncState};
-use kith_core::settings::Settings;
+use folio_core::google::api::{ApiError, HttpPeopleApi};
+use folio_core::google::oauth::{self, TokenStore};
+use folio_core::google::sync::{self, SyncOptions, SyncReport, SyncState};
+use folio_core::settings::Settings;
 use serde::Serialize;
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -42,7 +42,9 @@ fn forget_links(state: &AppState) -> Cmd<()> {
 
 #[tauri::command]
 pub async fn google_status(state: State<'_, AppState>) -> Cmd<GoogleStatus> {
-    Ok(status_of(&*state.settings.lock().map_err(err)?))
+    // a copy: a locked keyring may ask for a password first, and the window must not wait for that
+    let settings = state.settings.lock().map_err(err)?.clone();
+    Ok(status_of(&settings))
 }
 
 /// Opens the browser for the Google consent page and waits (up to 5 minutes) for the answer.
@@ -88,7 +90,7 @@ fn run_sync(app: &AppHandle, dry_run: bool, auto: bool) -> Cmd<SyncReport> {
     };
     if !dry_run {
         let mut s = state.settings.lock().map_err(err)?;
-        s.google.last_sync = kith_core::now();
+        s.google.last_sync = folio_core::now();
         s.google.two_way_confirmed |= two_way && !auto;
         let _ = s.save();
     }

@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Permissions of the Kith window.",
+  "description": "Permissions of the Folio window.",
   "windows": [
     "main"
   ],

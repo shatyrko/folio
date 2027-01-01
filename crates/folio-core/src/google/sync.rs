@@ -4,11 +4,11 @@
 //!
 //! * Before the first change of a run (local or remote) the whole book is saved with `store.backup(10)`; a dry run
 //!   changes nothing and makes no backup.
-//! * Google deletions go to the Kith **trash** (kept 30 days); Kith deletions are only sent to Google when
+//! * Google deletions go to the Folio **trash** (kept 30 days); Folio deletions are only sent to Google when
 //!   [`SyncOptions::allow_remote_deletes`] is on (and Google keeps those 30 days in its own trash).
 //! * Before a contact is updated or deleted on Google, its current Google version is appended to
 //!   `<root>/sync/google-originals.jsonl`, so an unwanted change can be undone by hand.
-//! * Updates start from the freshly read Google person and keep what Kith does not model
+//! * Updates start from the freshly read Google person and keep what Folio does not model
 //!   (see [`crate::google::mapping::merge_for_update`]); only the fields in `UPDATE_PERSON_FIELDS` are replaced.
 //! * A suspicious bulk deletion (more than 10 contacts and more than half of all linked ones) is never carried out
 //!   in either direction; a warning is reported instead.
@@ -29,7 +29,7 @@
 //! * People deleted on Google go to the trash, unless the local contact has unsynced edits: then it is kept, unlinked
 //!   (so that a two-way sync sends it back as a new contact), and counted as a conflict.
 //! * Photos are downloaded when the Google photo URL changed.
-//! * A contact that was deleted in Kith but changed on Google comes back.
+//! * A contact that was deleted in Folio but changed on Google comes back.
 //!
 //! **Push** (only with `two_way`). Local contacts without a link are created on Google (missing labels are created
 //! first); linked ones whose content hash differs from the last-synced hash are updated with the current etag; changed
@@ -39,7 +39,7 @@
 //! **Conflicts** (changed on both sides since the last sync, or Google refuses an update because its etag moved):
 //! Google wins, and the local version is saved as `.vcf` in `<root>/conflicts/` and counted.
 //!
-//! **Labels.** Google labels are Kith categories. A label renamed or deleted on Google is renamed/removed on the
+//! **Labels.** Google labels are Folio categories. A label renamed or deleted on Google is renamed/removed on the
 //! linked contacts that had no unsynced edits. The star is `favorite`.
 //!
 //! **Errors.** Any API error stops the run, keeps the state consistent and is returned; nothing is half applied.
@@ -84,7 +84,7 @@ pub type Result<T> = std::result::Result<T, Error>;
 pub struct SyncOptions {
     /// Send local changes to Google (otherwise Google is only read).
     pub two_way: bool,
-    /// Delete on Google the contacts deleted in Kith (otherwise they are only reported).
+    /// Delete on Google the contacts deleted in Folio (otherwise they are only reported).
     pub allow_remote_deletes: bool,
     /// Compute what would happen, change nothing.
     pub dry_run: bool,
@@ -105,7 +105,7 @@ pub enum ActionKind {
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 pub struct PlannedAction {
     pub kind: ActionKind,
-    /// Kith contact id, when the contact exists locally.
+    /// Folio contact id, when the contact exists locally.
     pub id: Option<String>,
     pub resource_name: Option<String>,
     /// Display name, for showing the plan.
@@ -160,7 +160,7 @@ pub struct Link {
 pub struct SyncState {
     pub version: u32,
     pub sync_token: Option<String>,
-    /// Kith contact id → link.
+    /// Folio contact id → link.
     pub links: BTreeMap<String, Link>,
     /// Google label resource name → name (user labels only).
     pub groups: BTreeMap<String, String>,
@@ -205,7 +205,7 @@ impl SyncState {
         self.by_resource = self.links.iter().map(|(id, l)| (l.resource_name.clone(), id.clone())).collect();
     }
 
-    /// The Kith id linked to a Google resource name.
+    /// The Folio id linked to a Google resource name.
     pub fn id_of(&self, resource_name: &str) -> Option<&str> {
         self.by_resource.get(resource_name).map(String::as_str)
     }
@@ -676,7 +676,7 @@ impl Engine<'_> {
         let rn = link.resource_name.clone();
 
         let Some(local) = self.store.get(id).cloned() else {
-            // Deleted in Kith, but changed on Google since: Google's version comes back (nothing is lost).
+            // Deleted in Folio, but changed on Google since: Google's version comes back (nothing is lost).
             if remote_c.is_blank() {
                 return Ok(());
             }
@@ -701,7 +701,7 @@ impl Engine<'_> {
             new_link.hash = content_hash(&c);
             self.store.put_unchanged(c)?;
             self.state.set_link(id, new_link);
-            self.warn(format!("\"{name}\" was deleted in Kith but changed on Google, so it came back."));
+            self.warn(format!("\"{name}\" was deleted in Folio but changed on Google, so it came back."));
             self.report.pulled_updated += 1;
             return self.touch();
         };
@@ -969,13 +969,13 @@ impl Engine<'_> {
             return Ok(());
         }
         if is_mass(vanished.len(), self.state.links.len()) {
-            self.warn(format!("{} of the {} linked contacts are missing in Kith. That looks wrong, so nothing was deleted on Google.", vanished.len(), self.state.links.len()));
+            self.warn(format!("{} of the {} linked contacts are missing in Folio. That looks wrong, so nothing was deleted on Google.", vanished.len(), self.state.links.len()));
             self.report.skipped += vanished.len();
             return Ok(());
         }
         if !self.opts.allow_remote_deletes {
             self.report.skipped += vanished.len();
-            self.warn(format!("{} contact(s) deleted in Kith still exist on Google; deleting on Google is switched off.", vanished.len()));
+            self.warn(format!("{} contact(s) deleted in Folio still exist on Google; deleting on Google is switched off.", vanished.len()));
             return Ok(());
         }
         for (id, rn) in vanished {
@@ -1400,7 +1400,7 @@ mod tests {
         assert_eq!((r.pushed_updated, r.pushed_new, r.pulled_updated, r.conflicts), (1, 0, 0, 0), "{:?}", r.warnings);
         let remote = g.person(&rn);
         assert_eq!(remote["biographies"][0]["value"], "called today");
-        assert_eq!(remote["organizations"][0]["startDate"], json!({"year": 2020}), "org data Kith does not model survives");
+        assert_eq!(remote["organizations"][0]["startDate"], json!({"year": 2020}), "org data Folio does not model survives");
         assert_eq!(remote["externalIds"][0]["value"], "emp-7", "fields outside the mask survive");
         assert!(remote["memberships"].to_string().contains("contactGroups/friends"), "system group membership survives");
         assert!(!remote.to_string().contains("UTC"), "local-only fields never leave");
@@ -1510,7 +1510,7 @@ mod tests {
         let mut ann = by_name(&store, "Ann").clone();
         ann.notes = "local note".into();
         store.save(ann).unwrap();
-        // Google changes something Kith does not look at
+        // Google changes something Folio does not look at
         g.remote_edit(&rn, |p| p["externalIds"] = json!([{"value": "x"}]));
         let r = run(&mut store, &g, &mut st, true);
         assert_eq!((r.conflicts, r.pushed_updated), (0, 1), "{:?}", r.warnings);

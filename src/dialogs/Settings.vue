@@ -50,7 +50,7 @@ async function ok() {
 }
 
 // ───── Google ─────
-const GUIDE = 'https://github.com/shatyrko/kith/blob/main/docs/google-setup.md';
+const GUIDE = 'https://github.com/shatyrko/folio/blob/main/docs/google-setup.md';
 async function connect() {
   busy.value = 'login';
   await guard(async () => {
@@ -97,7 +97,7 @@ const samples = () => guard(async () => {
 
 // ───── all settings ─────
 const JSON_ = [{ name: 'Settings', extensions: ['json'] }];
-const exportAll = () => guard(async () => { const path = await saveFile('kith-settings.json', 'Settings', 'json'); if (path) { await call('settings_export', { path }); toast(`Written to ${path.split('/').pop()}, without your Google account`); } });
+const exportAll = () => guard(async () => { const path = await saveFile('folio-settings.json', 'Settings', 'json'); if (path) { await call('settings_export', { path }); toast(`Written to ${path.split('/').pop()}, without your Google account`); } });
 const taken = async (now) => { s.settings = now; Object.assign(d, clone(now)); await shell.zoom(now.scale); await refresh(); };
 const importAll = () => guard(async () => { const path = await openFile(JSON_); if (path) await taken(await call('settings_import', { path })); });
 const reset = async () => {
@@ -165,11 +165,11 @@ const step = (n) => (n > 0 ? `+${n}` : n) + ' pt';
           <template v-else>
             <div class="card">
               <Set :name="g.account || 'Your Google account'" :text="g.last_sync ? `Last sync: ${stamp(g.last_sync, true)}` : 'Never synced yet'"><button class="btn danger" @click="disconnect">Disconnect…</button></Set>
-              <Set name="Sync by itself" text="While Kith is open."><Pick v-model="d.google.auto_sync_minutes" :options="AUTO" label="Sync by itself" /></Set>
+              <Set name="Sync by itself" text="While Folio is open."><Pick v-model="d.google.auto_sync_minutes" :options="AUTO" label="Sync by itself" /></Set>
             </div>
             <h4>Your changes</h4>
             <div class="card">
-              <Set v-model="d.google.two_way" sw name="Send my changes to Google" text="Off: Kith only reads from Google and never changes anything there. Switch it on once a first sync looks right. You then see what would be sent, and nothing leaves before you say so." />
+              <Set v-model="d.google.two_way" sw name="Send my changes to Google" text="Off: Folio only reads from Google and never changes anything there. Switch it on once a first sync looks right. You then see what would be sent, and nothing leaves before you say so." />
               <Set v-if="d.google.two_way" v-model="d.google.allow_deletes" sw name="Delete at Google what I delete here" text="Off: deleted contacts stay at Google and come back with the next sync. Google keeps them for 30 days." />
             </div>
             <div class="line"><button class="btn" :disabled="!!busy || pending" @click="run(true)"><Icon name="eye" />Show What Would Happen</button><button class="btn main" :disabled="!!busy || pending" @click="run(false)"><Icon name="sync" />Sync Now</button><span v-if="busy" class="spin"></span><span v-if="pending" class="small">After OK</span></div>

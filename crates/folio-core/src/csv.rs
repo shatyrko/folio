@@ -238,7 +238,7 @@ pub fn write<'a>(contacts: impl IntoIterator<Item = &'a Contact>) -> String {
 /// Birthdays and other dates as a calendar file: every date comes back each year.
 pub fn calendar<'a>(contacts: impl IntoIterator<Item = &'a Contact>) -> String {
     let esc = |s: &str| s.replace('\\', "\\\\").replace(';', "\\;").replace(',', "\\,").replace('\n', "\\n");
-    let mut out = String::from("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Kith//EN\r\nCALSCALE:GREGORIAN\r\nX-WR-CALNAME:Birthdays and dates\r\n");
+    let mut out = String::from("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Folio//EN\r\nCALSCALE:GREGORIAN\r\nX-WR-CALNAME:Birthdays and dates\r\n");
     for c in contacts {
         for (i, d) in c.dates.iter().enumerate().filter(|(_, d)| d.month > 0 && d.day > 0) {
             let name = c.display_name(false);
@@ -251,7 +251,7 @@ pub fn calendar<'a>(contacts: impl IntoIterator<Item = &'a Contact>) -> String {
                 l => format!("{name}: {l}"),
             };
             out += &format!(
-                "BEGIN:VEVENT\r\nUID:{}-{i}@kith\r\nDTSTAMP:{}T000000Z\r\nDTSTART;VALUE=DATE:{}\r\nDTEND;VALUE=DATE:{}\r\nRRULE:FREQ=YEARLY\r\nTRANSP:TRANSPARENT\r\nSUMMARY:{}\r\nEND:VEVENT\r\n",
+                "BEGIN:VEVENT\r\nUID:{}-{i}@folio\r\nDTSTAMP:{}T000000Z\r\nDTSTART;VALUE=DATE:{}\r\nDTEND;VALUE=DATE:{}\r\nRRULE:FREQ=YEARLY\r\nTRANSP:TRANSPARENT\r\nSUMMARY:{}\r\nEND:VEVENT\r\n",
                 c.id, day(today()), day(start), day(start + 1), esc(&what)
             );
         }

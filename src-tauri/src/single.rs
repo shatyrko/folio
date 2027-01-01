@@ -15,7 +15,7 @@ pub struct Wish {
 }
 
 impl Wish {
-    /// What this start was asked for: `kith contacts.vcf`.
+    /// What this start was asked for: `folio contacts.vcf`.
     pub fn of_this_start() -> Wish {
         let file = std::env::args_os().skip(1).find(|a| !a.to_string_lossy().starts_with('-'));
         Wish {
@@ -30,7 +30,7 @@ fn place(root: &Path) -> Option<PathBuf> {
     use std::hash::{DefaultHasher, Hash, Hasher};
     let mut h = DefaultHasher::new();
     root.hash(&mut h);
-    Some(PathBuf::from(std::env::var_os("XDG_RUNTIME_DIR")?).join(format!("kith-{:016x}.sock", h.finish())))
+    Some(PathBuf::from(std::env::var_os("XDG_RUNTIME_DIR")?).join(format!("folio-{:016x}.sock", h.finish())))
 }
 
 pub enum Start {

@@ -1,4 +1,4 @@
-//! Kith's engine: the contact model, vCard, the on-disk store, search and Google sync.
+//! Folio's engine: the contact model, vCard, the on-disk store, search and Google sync.
 pub mod commands;
 pub mod csv;
 pub mod fields;

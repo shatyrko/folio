@@ -1,12 +1,12 @@
 //! The engine behind a small web server, so that the window can be worked on in a browser:
-//! `cargo run -p kith-core --example serve` and `npm run dev`, then open http://127.0.0.1:1431
+//! `cargo run -p folio-core --example serve` and `npm run dev`, then open http://127.0.0.1:1431
 //!
 //! It starts with the test contacts in a folder of its own that is thrown away at the end, and never touches your address
 //! book or your settings. `-- --empty` starts without contacts, `-- <folder>` keeps them there.
 
-use kith_core::commands;
-use kith_core::settings::Settings;
-use kith_core::store::Store;
+use folio_core::commands;
+use folio_core::settings::Settings;
+use folio_core::store::Store;
 use serde_json::{json, Value};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -62,7 +62,7 @@ fn main() {
         commands::run(&mut store, &mut settings, "samples_add", &json!({})).expect("test contacts");
     }
     // only this computer can reach it
-    let port: u16 = std::env::var("KITH_PORT").ok().and_then(|p| p.parse().ok()).unwrap_or(1432);
+    let port: u16 = std::env::var("FOLIO_PORT").ok().and_then(|p| p.parse().ok()).unwrap_or(1432);
     let listener = TcpListener::bind(("127.0.0.1", port)).expect("the port");
     println!("{} contacts in {}, listening on 127.0.0.1:{port}", store.len(), root.display());
     for stream in listener.incoming().flatten() {

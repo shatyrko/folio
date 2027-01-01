@@ -466,14 +466,14 @@ pub fn run(store: &mut Store, settings: &mut Settings, name: &str, args: &Value)
             give(std::fs::write(&path, serde_json::to_string_pretty(&v).unwrap_or_default()).map_err(|e| format!("Could not write {path}: {e}"))?)
         }
         "settings_import" => {
-            let mut v: Value = serde_json::from_str(&read_file(&arg::<String>(args, "path")?)?).map_err(|_| "That is not a file with settings of Kith.".to_string())?;
-            v.as_object_mut().filter(|o| o.contains_key("look") || o.contains_key("sort_by")).ok_or("That is not a file with settings of Kith.")?.remove("google");
+            let mut v: Value = serde_json::from_str(&read_file(&arg::<String>(args, "path")?)?).map_err(|_| "That is not a file with settings of Folio.".to_string())?;
+            v.as_object_mut().filter(|o| o.contains_key("look") || o.contains_key("sort_by")).ok_or("That is not a file with settings of Folio.")?.remove("google");
             let s = settings.patch(&v)?;
             s.save().map_err(err)?;
             *settings = s;
             give(&*settings)
         }
-        _ => Err(format!("Kith does not know “{name}”.")),
+        _ => Err(format!("Folio does not know “{name}”.")),
     }
 }
 
@@ -635,7 +635,7 @@ mod tests {
         // what goes into a QR code says nothing private
         let card = a.go("vcard", json!({"id": "demo-amelia"}));
         let card = card.as_str().unwrap();
-        assert!(card.contains("Hart") && !card.contains("Lisbon") && !card.contains("Peanuts") && !card.contains("PHOTO") && !card.contains("KITH-LOG"), "{card}");
+        assert!(card.contains("Hart") && !card.contains("Lisbon") && !card.contains("Peanuts") && !card.contains("PHOTO") && !card.contains("FOLIO-LOG"), "{card}");
         assert!(card.len() <= 420 && card.contains("TEL;TYPE=CELL:") && card.contains("EMAIL"), "{}: {card}", card.len());
         let back = &crate::vcard::parse(card)[0];
         assert_eq!((back.name.given.as_str(), back.name.family.as_str()), ("Amelia", "Hart"));

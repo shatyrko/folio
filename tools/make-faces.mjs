@@ -1,12 +1,12 @@
 // Draws the pictures of the test contacts (people and companies that do not exist): node tools/make-faces.mjs
-// Needs Chrome or Chromium, and ffmpeg. The pictures go to crates/kith-core/src/samples.
+// Needs Chrome or Chromium, and ffmpeg. The pictures go to crates/folio-core/src/samples.
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const out = join(dirname(fileURLToPath(import.meta.url)), '../crates/kith-core/src/samples');
+const out = join(dirname(fileURLToPath(import.meta.url)), '../crates/folio-core/src/samples');
 const S = { pale: ['#f6d3bd', '#e8b79b'], warm: ['#eebc94', '#d99d70'], olive: ['#d9a273', '#bf8453'], brown: ['#a86f46', '#8d5833'], dark: ['#74472c', '#5b341e'] };
 const back = {
   long: (c) => `<path d="M62 118 Q58 44 120 44 Q182 44 178 118 L186 196 Q120 214 54 196Z" fill="${c}"/>`,

@@ -1,4 +1,4 @@
-//! Test contacts: people and companies that do not exist, to see how Kith looks and works with an address book in it.
+//! Test contacts: people and companies that do not exist, to see how Folio looks and works with an address book in it.
 //! Every mail address ends in `.example`. The numbers come from ranges kept free for films and books, or cannot exist. They carry
 //! `sample`, so they never go to Google and can all be removed at once. Days are counted from today, so that there is
 //! always a birthday today and somebody you have not called for too long.

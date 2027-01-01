@@ -20,7 +20,7 @@ function go() {
 <template>
   <Dialog title="New Contact from Text" :width="560" @done="emit('done')">
     <div class="dbody">
-      <div class="small">Paste the end of an email or a line with a name, a number and an address. Kith finds the parts.</div>
+      <div class="small">Paste the end of an email or a line with a name, a number and an address. Folio finds the parts.</div>
       <textarea v-model="text" class="field" rows="6" data-first style="min-height: 130px" placeholder="Anna Bristol&#10;Head of Design, Northwind Labs&#10;+44 7700 900321&#10;anna@northwind.example" @keydown.ctrl.enter.prevent="go"></textarea>
       <div v-if="seen.length" class="note" style="--tone: var(--c-good); align-items: flex-start"><div class="grow may" style="white-space: pre-line">{{ seen.join('\n') }}</div></div>
     </div>

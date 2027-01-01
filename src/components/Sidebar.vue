@@ -104,7 +104,7 @@ function keys(e) {
 <template>
   <nav class="side" aria-label="Lists">
     <div ref="bar" class="bar topline" data-drag>
-      <Ib icon="menu" tip="Menu" keys="F10" data-main @click="main" /><span class="letter" data-tip="Kith">K</span><span class="name" data-drag>Kith</span>
+      <Ib icon="menu" tip="Menu" keys="F10" data-main @click="main" /><span class="letter" data-tip="Folio">F</span><span class="name" data-drag>Folio</span>
       <Ib v-if="google" :icon="google.icon" :tip="google.tip" :keys="google.keys" :class="{ toned: google.tone, turning: s.sync === 'running' }" :style="google.tone && { '--tone': google.tone }" tabindex="-1" @click="google.run" />
     </div>
     <Scroll ref="box" @keydown="keys">

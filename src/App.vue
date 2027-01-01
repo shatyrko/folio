@@ -124,7 +124,7 @@ function key(e) {
 import { search as find } from './state.js';
 const search = () => find.now();
 
-// `kith contacts.vcf`, or a double click on such a file
+// `folio contacts.vcf`, or a double click on such a file
 const toOpen = async () => { const f = inApp && (await call('shell_file').catch(() => null)); if (f && !dialogs.length && (await leave())) importFrom(f); };
 const toneless = computed(() => drag.ids.length > 1);
 onMounted(async () => {
@@ -150,7 +150,7 @@ onMounted(async () => {
 <template>
   <div ref="app" class="app" :class="{ narrow: s.settings.narrow }" :style="{ '--side-w': sideW + 'px', '--list-w': listW + 'px' }">
     <div class="clear"></div>
-    <div v-if="s.broken" class="empty" style="height: 100%; justify-content: center"><b>Kith could not open your address book</b><span class="may">{{ s.broken }}</span></div>
+    <div v-if="s.broken" class="empty" style="height: 100%; justify-content: center"><b>Folio could not open your address book</b><span class="may">{{ s.broken }}</span></div>
     <div v-else-if="s.ready" class="panes" :inert="dialogs.length > 0 || undefined">
       <Sidebar @narrow="narrow(false)" /><div class="edge sideedge" @pointerdown="pull($event, 'side')"></div>
       <div class="rest"><div class="sheet"></div>

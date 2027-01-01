@@ -28,12 +28,29 @@ const AHEAD: i64 = 60;
 const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 pub fn default_root() -> PathBuf {
-    if let Ok(x) = std::env::var("XDG_DATA_HOME") {
-        if !x.is_empty() {
-            return PathBuf::from(x).join("kith");
+    data_home().join("folio")
+}
+
+fn data_home() -> PathBuf {
+    std::env::var("XDG_DATA_HOME").ok().filter(|x| !x.is_empty()).map(PathBuf::from).unwrap_or_else(|| PathBuf::from(std::env::var("HOME").unwrap_or_else(|_| ".".into())).join(".local/share"))
+}
+
+/// Folio was called Kith until January 2027. At its start the app takes over the folders of that time, with all that is in them.
+pub fn take_over_old_folders() {
+    for base in [Some(data_home()), crate::settings::Settings::path().ancestors().nth(2).map(Path::to_path_buf)].into_iter().flatten() {
+        if let Err(e) = take_over(&base) {
+            eprintln!("The folder {} could not be renamed to folio: {e}", base.join("kith").display());
         }
     }
-    PathBuf::from(std::env::var("HOME").unwrap_or_else(|_| ".".into())).join(".local/share/kith")
+}
+
+/// A folder that is there already is never touched.
+fn take_over(base: &Path) -> std::io::Result<()> {
+    let (new, old) = (base.join("folio"), base.join("kith"));
+    if new.exists() || !old.is_dir() {
+        return Ok(());
+    }
+    fs::rename(old, new)
 }
 
 /// One row of the list.
@@ -1087,6 +1104,22 @@ mod tests {
             c.emails.push(Labeled::new("home", email));
         }
         c
+    }
+
+    #[test]
+    fn the_folder_of_the_old_name_is_taken_over() {
+        let dir = tempfile::tempdir().unwrap();
+        let (new, old) = (dir.path().join("folio"), dir.path().join("kith"));
+        take_over(dir.path()).unwrap();
+        assert!(!new.exists(), "nothing is made here");
+        fs::create_dir_all(old.join("contacts")).unwrap();
+        fs::write(old.join("contacts/a.vcf"), "x").unwrap();
+        take_over(dir.path()).unwrap();
+        assert!(new.join("contacts/a.vcf").exists() && !old.exists());
+        // both are there: the new one counts and the old one stays as it is
+        fs::create_dir_all(&old).unwrap();
+        take_over(dir.path()).unwrap();
+        assert!(old.exists() && new.join("contacts/a.vcf").exists());
     }
 
     #[test]

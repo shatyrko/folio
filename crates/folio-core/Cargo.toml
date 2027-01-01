@@ -1,9 +1,9 @@
 [package]
-name = "kith-core"
+name = "folio-core"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Contact model, vCard, storage, search and Google sync for Kith."
+description = "Contact model, vCard, storage, search and Google sync for Folio."
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }

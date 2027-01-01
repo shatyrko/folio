@@ -119,7 +119,7 @@ impl HttpPeopleApi {
     /// `token` returns a valid access token each time it is called (see [`crate::google::oauth::access_token`]; it caches).
     pub fn new(token: impl Fn() -> Result<String> + Send + Sync + 'static) -> HttpPeopleApi {
         let client = Client::builder()
-            .user_agent(concat!("kith/", env!("CARGO_PKG_VERSION")))
+            .user_agent(concat!("folio/", env!("CARGO_PKG_VERSION")))
             .connect_timeout(Duration::from_secs(15))
             .timeout(Duration::from_secs(90))
             .build()

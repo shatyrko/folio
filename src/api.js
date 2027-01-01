@@ -1,4 +1,4 @@
-// The way to the engine. In the app that is Tauri, in a browser the test server (crates/kith-core/examples/serve.rs).
+// The way to the engine. In the app that is Tauri, in a browser the test server (crates/folio-core/examples/serve.rs).
 export const inApp = '__TAURI_INTERNALS__' in window;
 
 let invoke;

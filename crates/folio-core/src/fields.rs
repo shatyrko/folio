@@ -1,4 +1,4 @@
-//! The catalog of every field Kith can show, and the templates (which fields a form shows by default).
+//! The catalog of every field Folio can show, and the templates (which fields a form shows by default).
 //! A field that already holds data is always shown, whatever the template says: nothing is ever hidden away.
 
 use crate::model::Contact;

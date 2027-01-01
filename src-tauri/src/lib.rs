@@ -1,12 +1,12 @@
-//! The Kith window: a thin shell around `kith-core`. The page asks by name, the engine checks and writes everything.
+//! The Folio window: a thin shell around `folio-core`. The page asks by name, the engine checks and writes everything.
 
 #[cfg(target_os = "linux")]
 mod blur;
 mod google;
 mod single;
 
-use kith_core::settings::Settings;
-use kith_core::store::Store;
+use folio_core::settings::Settings;
+use folio_core::store::Store;
 use serde_json::Value;
 use single::{Start, Wish};
 use std::sync::Mutex;
@@ -28,13 +28,13 @@ pub struct AppState {
     file: Mutex<Option<String>>,
 }
 
-/// Everything about contacts and settings: see `kith_core::commands`.
+/// Everything about contacts and settings: see `folio_core::commands`.
 #[tauri::command]
 async fn call(state: State<'_, AppState>, name: String, args: Value) -> Cmd<Value> {
     let mut store = state.store.lock().map_err(err)?;
     let store = store.as_mut().map_err(|e| e.clone())?;
     let mut settings = state.settings.lock().map_err(err)?;
-    kith_core::commands::run(store, &mut settings, &name, &args)
+    folio_core::commands::run(store, &mut settings, &name, &args)
 }
 
 /// The file the app was opened with. It is given only once.
@@ -81,7 +81,7 @@ async fn shell_blur(window: WebviewWindow, on: bool) -> Cmd<()> {
     Ok(())
 }
 
-/// Another start of Kith: the window comes to the front, with the file it was asked to open.
+/// Another start of Folio: the window comes to the front, with the file it was asked to open.
 fn come_back(app: &AppHandle, wish: Wish) {
     let Some(window) = app.get_webview_window("main") else { return };
     let _ = window.unminimize();
@@ -108,8 +108,15 @@ fn come_back(app: &AppHandle, wish: Wish) {
     }
 }
 
+/// The id of the app: of its window, its launcher entry and its icon. They have to be the same, or switchers and docks show no icon.
+pub const APP_ID: &str = "dev.alecsh.Folio";
+
 pub fn run() {
-    let root = std::env::var("KITH_DATA_DIR").map(std::path::PathBuf::from).unwrap_or_else(|_| kith_core::store::default_root());
+    // GTK gives the name of the program to the desktop as the id of the window
+    #[cfg(target_os = "linux")]
+    gtk::glib::set_prgname(Some(APP_ID));
+    folio_core::store::take_over_old_folders();
+    let root = std::env::var("FOLIO_DATA_DIR").map(std::path::PathBuf::from).unwrap_or_else(|_| folio_core::store::default_root());
     let wish = Wish::of_this_start();
     let listener = match single::start(&root, &wish) {
         Start::Second => return,
@@ -144,5 +151,5 @@ pub fn run() {
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("error while running Kith");
+        .expect("error while running Folio");
 }

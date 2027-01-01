@@ -9,32 +9,59 @@ address book they own: plain files on disk, Google as the shared hub, no extra s
 
 <p align="center"><img src="docs/screenshots/contact-dark.png" width="860" alt="Kith: a contact, dark theme"></p>
 
-*Screenshots show invented people only.*
+*The pictures show invented people only.*
 
-## Features
+## What it does
+
+**Your data**
 
 - **Plain files.** One `.vcf` file per contact in `~/.local/share/kith/contacts`. Back it up with `cp`, read it with anything.
-- **32 fields, all switchable.** Names (title, middle, suffix, maiden, phonetic), nicknames, companies and jobs, phones, emails,
-  addresses, websites, messengers, social profiles, PGP keys, birthday, anniversary, other dates, related people, gender,
-  pronouns, languages, time zone, location, interests, notes, labels, your own custom fields.
-  **Templates** (Basic, Personal, Business, Everything, your own) choose which ones the form shows. A field that holds data
-  is never hidden.
-- **Google sync** with your own OAuth client. The first sync only reads; writing back to Google is a switch you turn on once the
-  result looks right. A backup of everything is written before every sync. See [docs/google-setup.md](docs/google-setup.md).
-- **Import and export** vCard 2.1 / 3.0 / 4.0, including Apple, Google, Android and Thunderbird habits (quoted-printable,
-  `item1.X-ABLabel`, photos, years of 1604…). Unknown vCard lines are kept as they were.
-- **Search** that ignores accents and finds phone numbers however they are written.
-- **Duplicates and merge**, **upcoming birthdays**, **labels**, favorites, trash (30 days), photos.
-- Dark and light themes (follows the system).
+- **Undo and redo** for everything that changes the address book, a **Trash** for 30 days, **earlier versions** of every contact,
+  and **backups** you can go back to. One is made before every import, merge and sync.
+- **Import and export**: vCard 2.1, 3.0 and 4.0, tables (CSV, also the ones of Google and Outlook) and the dates as a calendar
+  (ICS). An import shows first what is new, what is here already and what would be added to whom. Unknown vCard lines are kept
+  as they were.
+- **Google Contacts** with your own OAuth client. The first sync only reads; writing back to Google is a switch you turn on once
+  the result looks right. See [docs/google-setup.md](docs/google-setup.md).
 
-## Screens
+**Contacts**
+
+- **More than 30 fields**: names with title, middle, maiden and phonetic name, nicknames, companies and jobs, phones, emails,
+  addresses, websites, messengers, social profiles, keys, birthday, anniversary and other dates, related people, pronouns,
+  languages, time zone (with the time there now), location, interests, notes, and fields of your own. **Templates** choose which
+  ones the form shows; a field that holds data is never hidden.
+- **New from text**: paste a signature or a message and Kith finds the name, phone, email, address and company.
+- **Pictures** from a file, from the clipboard or dropped on the form, with a crop; or an emoji on a color.
+- Call, write, open a chat, a map or a website from the page. A phone number in **large letters**, and a contact as a **QR code**.
+- **Related people and companies are linked**: a company shows who works there, a person shows family and colleagues.
+
+**Order**
+
+- **Labels**, favorites, people and companies, and **smart lists**: saved searches that fill themselves.
+- **Search** that ignores accents, finds phone numbers however they are written, and understands `#Friends`, `at:Northwind`,
+  `no:photo`, `birthday:30`, `quiet:90`, `or` and `-word`. F1 in the search shows everything.
+- **Upcoming** birthdays and dates, and **Keep in Touch**: a reminder for every contact, with a small log of when you last spoke.
+- **Duplicates** with a merge in which you see and choose the result. Lists of contacts without a phone or email, and of numbers
+  without a country code, with a tool that adds it.
+- Choose several contacts to label, export, merge or delete them together. Drag a contact onto a label.
+
+**Looks**
+
+- Two looks, **Simple** and **Glass**, each light and dark, with ten accent colors, a scale factor, text sizes and a compact view.
+  Everything counts at once, without a restart. Glass needs a Wayland desktop that can blur what is behind a window
+  (`ext-background-effect-v1`).
+- Everything works with the keyboard: main menu > Keyboard Shortcuts.
+
+## Pictures
 
 | | |
 |---|---|
-| ![Editor](docs/screenshots/editor-dark.png) | ![Fields](docs/screenshots/fields-dark.png) |
-| The form shows the fields of the active template; “Add field” brings back any other. | Choose the fields of a template (Basic, Personal, Business, Everything, your own). |
-| ![Light](docs/screenshots/contact-light.png) | ![Birthdays](docs/screenshots/birthdays-dark.png) |
-| Light theme (follows the system). | Upcoming birthdays. |
+| ![The form](docs/screenshots/editor-dark.png) | ![Upcoming](docs/screenshots/upcoming-dark.png) |
+| The form shows the fields of the template. “Add Field” brings any other. | Upcoming birthdays and dates. |
+| ![Glass, light](docs/screenshots/glass-light.png) | ![Glass, dark](docs/screenshots/glass-dark.png) |
+| The look Glass, light. | The look Glass, dark. |
+| ![Simple, light](docs/screenshots/contact-light.png) | ![Settings](docs/screenshots/settings-dark.png) |
+| The look Simple, light. | Settings. |
 
 ## Install
 
@@ -45,18 +72,22 @@ tools/install.sh          # builds and installs ~/.local/bin/kith + a launcher e
 
 Needs Rust, Node.js and the Tauri 2 libraries (on Arch: `webkit2gtk-4.1 gtk3 libsoup3`).
 
+To look around first, click **Add Test Contacts** in the empty address book: 48 people and companies that do not exist. They are
+marked, they are never sent to Google, and Settings > Backups removes them again without touching your own contacts.
+
 ## Develop
 
 ```bash
 npm install
-npm run dev                          # the UI in a browser, with invented demo people (no real data)
-cargo test -p kith-core              # the engine: vCard, store, search, Google mapping and sync
+cargo test -p kith-core              # the engine: files, search, import, merge, Google mapping and sync
+cargo run -p kith-core --example serve &   # the engine for the browser, with the test contacts in a temporary folder
+npm run dev                          # the interface in a browser
 cargo run -p kith-core --example demo -- /tmp/kith-demo
-KITH_DATA_DIR=/tmp/kith-demo cargo run -p kith     # the real app on demo data
+npm run build && KITH_DATA_DIR=/tmp/kith-demo cargo run -p kith --features custom-protocol   # the real app on test contacts
 ```
 
-Layout: `crates/kith-core` (engine, no UI), `src-tauri` (the thin Tauri shell), `src` (Vue UI; `src/mock.js` is the
-browser-only mock backend), `docs`, `tools`.
+Layout: `crates/kith-core` (the engine: everything the app can do is a command in `commands.rs`), `src-tauri` (a thin shell:
+window, blur, Google sign-in), `src` (the interface, Vue), `docs`, `tools`.
 
 ## Data and privacy
 

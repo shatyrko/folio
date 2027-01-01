@@ -1,96 +1,130 @@
 <script setup>
-import { computed, ref, nextTick } from 'vue';
-import { state, setGroup, importFile, exportAll, googleSync, notify, refresh, theApi } from '../state.js';
-import { vContext } from '../contextmenu.js';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import { call } from '../api.js';
+import { drag, dragLine, takers } from '../drag.js';
+import { useGlide } from '../glide.js';
+import { change, deleteLabel, deleteSmart, editSmart, emptyTrash, go, look, nameOf, newLabel, patch, remove, renameLabel, restore, s, sync } from '../state.js';
+import { contextMenu, openMenu } from '../ui.js';
+import { mainMenu } from '../mainmenu.js';
+import Ib from './Ib.vue';
 import Icon from './Icon.vue';
+import Scroll from './Scroll.vue';
+const emit = defineEmits(['narrow']);
+const narrow = computed(() => s.settings.narrow);
+const bar = ref(null), box = ref(null), blob = ref(null);
+const o = computed(() => s.over);
+const fixed = (view, icon, color, count, more) => ({ view, name: nameOf(view), icon, color, count, ...more });
 
-const group = computed(() => state.query.group);
-const g = computed(() => state.google);
-const ago = computed(() => {
-  const t = g.value.last_sync;
-  if (!t) return 'Never synced';
-  const m = Math.round((Date.now() / 1000 - t) / 60);
-  if (m < 1) return 'Synced just now';
-  if (m < 60) return `Synced ${m} min ago`;
-  if (m < 1440) return `Synced ${Math.round(m / 60)} h ago`;
-  return `Synced ${Math.round(m / 1440)} d ago`;
+const sections = computed(() => [
+  { key: 'top', rows: [
+    fixed('all', 'layers', 'blue', o.value.total), fixed('favorites', 'star', 'yellow', o.value.favorites), fixed('upcoming', 'cake', 'pink', o.value.upcoming),
+    fixed('touch', 'bell', 'green', o.value.due || o.value.touch, { warn: o.value.due > 0, tip: o.value.due ? `${o.value.due} waiting` : '' }), fixed('recent', 'history', 'slate')] },
+  { key: 'Types', rows: [fixed('people', 'user', 'violet', o.value.people), fixed('companies', 'building-2', 'orange', o.value.companies)].filter((r) => r.count || r.view === s.view) },
+  { key: 'Smart Lists', sort: 'smart', rows: o.value.smart.map((l) => ({ view: 'smart:' + l.id, name: l.name, icon: 'filter', color: 'indigo', count: l.count, list: l })), add: ['New Smart List…', () => editSmart()] },
+  { key: 'Labels', sort: 'label', many: 'tags', rows: o.value.labels.map((l) => ({ view: 'label:' + l.name, name: l.name, icon: 'tag', color: 'teal', count: l.count, label: l })), add: ['New Label…', newLabel] },
+  { key: 'Companies', many: 'building', rows: o.value.orgs.map((l) => ({ view: 'company:' + l.name, name: l.name, icon: 'building', color: 'orange', count: l.count })) },
+  { key: 'To Fix', rows: [fixed('duplicates', 'merge', 'red', o.value.duplicates, { warn: true }), fixed('noreach', 'phone-off', 'red', o.value.noreach, { warn: true }), fixed('nocode', 'hash', 'red', o.value.nocode, { warn: true })].filter((r) => r.count || r.view === s.view) },
+  { key: 'end', rows: [fixed('trash', 'trash', 'slate', o.value.trash)] },
+].filter((x) => x.rows.length || x.add));
+const titled = (x) => !['top', 'end'].includes(x.key);
+const shut = (x) => s.settings.folded?.includes(x.key);
+const shown = (x) => (narrow.value && x.many ? x.rows.filter((r) => r.view === s.view) : x.rows);
+const fold = (x) => { patch({ folded: shut(x) ? s.settings.folded.filter((k) => k !== x.key) : [...(s.settings.folded ?? []), x.key] }); setTimeout(() => place(true), 230); };
+
+// what is dropped on a line
+watch(sections, () => {
+  takers.clear();
+  const bin = s.view === 'trash';
+  if (bin) return void takers.set('all', (ids) => restore(ids));
+  takers.set('favorites', (ids) => change('favorite', { ids, on: true }));
+  takers.set('people', (ids) => change('kind', { ids, org: false }));
+  takers.set('companies', (ids) => change('kind', { ids, org: true }));
+  takers.set('trash', (ids) => remove(ids));
+  for (const l of o.value.labels) takers.set('label:' + l.name, (ids) => change('label', { ids, label: l.name, on: true }));
+}, { immediate: true });
+
+function down(e, r, x) {
+  if (e.button) return;
+  go(r.view);
+  if (!x.sort || narrow.value) return;
+  const names = x.rows.map((q) => q.view);
+  dragLine(e, { view: r.view, line: r, names, done(from, to) {
+    const order = x.rows.map((q) => (x.sort === 'label' ? q.name : q.list.id));
+    order.splice(to, 0, ...order.splice(from, 1));
+    change(x.sort === 'label' ? 'label_order' : 'smart_order', x.sort === 'label' ? { labels: order } : { ids: order }, null);
+  } });
+}
+function right(e, r, x) {
+  const items = r.label ? [{ text: 'Rename…', icon: 'pencil', run: () => renameLabel(r.name) }, { text: 'New Label…', icon: 'plus', run: newLabel }, '-', { text: 'Delete…', icon: 'trash', bad: true, run: () => deleteLabel(r.label) }]
+    : r.list ? [{ text: 'Edit…', icon: 'pencil', run: () => editSmart({ ...r.list }) }, { text: 'New Smart List…', icon: 'plus', run: () => editSmart() }, '-', { text: 'Delete…', icon: 'trash', bad: true, run: () => deleteSmart(r.list) }]
+    : r.view === 'trash' ? [{ text: 'Empty Trash…', icon: 'trash', bad: true, disabled: !o.value.trash, run: emptyTrash }] : null;
+  items ? contextMenu(e, items) : e.preventDefault();
+  x && e.stopPropagation();
+}
+const main = (e) => openMenu(e.currentTarget, mainMenu, narrow.value ? { place: 'right' } : { place: 'bar', anchor: bar.value });
+const manyMenu = (e, x) => openMenu(e.currentTarget, x.rows.map((r) => ({ text: r.name, icon: r.icon, color: r.color, checked: r.view === s.view, keys: String(r.count), run: () => go(r.view) })), { place: 'right' });
+
+// the button at the right of the bar: Google, in the state it is in
+const google = computed(() => {
+  if (!s.google.signed_in) return null; // the menu has it
+  if (s.sync === 'failed') return { icon: 'cloud-alert', tip: 'The sync did not work. Try again', tone: 'var(--c-danger)', run: () => sync() };
+  if (s.sync === 'done') return { icon: 'check', tip: 'Up to date', tone: 'var(--c-good)', run: () => sync() };
+  return { icon: 'sync', tip: s.sync ? 'Syncing with Google' : 'Sync with Google', keys: 'F5', tone: s.sync ? 'var(--c-good)' : '', run: () => sync() };
 });
 
-// labels: right-click to show or rename; renaming happens in place
-const renaming = ref(null);
-const newName = ref('');
-function labelMenu(l) {
-  return [
-    { label: 'Show contacts', icon: 'users-round', action: () => setGroup('label:' + l.name) },
-    { label: 'Rename label…', icon: 'pencil', action: async () => { renaming.value = l.name; newName.value = l.name; await nextTick(); document.querySelector('.rename-input')?.select(); } },
-  ];
+const follow = useGlide(blob);
+function place(jump = false) {
+  const el = box.value?.el;
+  const row = el?.querySelector('.siderow.on');
+  const hidden = row?.closest('.fold.shut') && !narrow.value;
+  if (!row || hidden) return follow(null);
+  const r = row.getBoundingClientRect(), b = el.getBoundingClientRect();
+  follow({ top: r.top - b.top + el.scrollTop, height: r.height }, { jump, inset: 1 });
 }
-async function finishRename(commit) {
-  const from = renaming.value, to = newName.value.trim();
-  renaming.value = null;
-  if (!commit || !to || to === from) return;
-  try {
-    await theApi().renameLabel(from, to);
-    const was = group.value === 'label:' + from;
-    await refresh();
-    if (was) setGroup('label:' + to);
-    notify('Label renamed');
-  } catch (e) { notify(String(e?.message || e), 'error'); }
-}
-const syncMenu = () => g.value.signed_in
-  ? [{ label: 'Sync now', icon: 'refresh', action: sync }, { label: 'Google settings…', icon: 'settings', action: () => (state.dialog = 'settings') }]
-  : [{ label: 'Connect Google…', icon: 'cloud', action: () => (state.dialog = 'settings') }];
-async function sync() {
-  if (!g.value.signed_in) { state.dialog = 'settings'; return; }
-  const r = await googleSync(false);
-  if (r) notify(`Google: ${r.pulled_new} new, ${r.pulled_updated} updated, ${r.pulled_deleted} removed`);
+onMounted(() => place(true));
+watch(() => [s.view, sections.value, look.value, s.settings.compact, s.settings.text_step], (a, b) => nextTick(() => place(a[0] === b[0])), { flush: 'post' });
+watch(narrow, () => nextTick(() => place(true)), { flush: 'post' });
+defineExpose({ box });
+
+// arrow keys go from line to line, over the titles
+function keys(e) {
+  if (!['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(e.key)) return;
+  const all = [...box.value.el.querySelectorAll('.siderow')].filter((x) => x.offsetParent && !x.closest('.fold.shut'));
+  const i = all.indexOf(document.activeElement);
+  if (i < 0) return;
+  e.preventDefault();
+  if (e.key === 'Enter' || e.key === ' ') return all[i].dataset.view && go(all[i].dataset.view);
+  const to = all[i + (e.key === 'ArrowDown' ? 1 : -1)];
+  if (!to) return;
+  document.documentElement.setAttribute('data-ring', '');
+  to.focus();
+  if (to.dataset.view) go(to.dataset.view);
 }
 </script>
-
 <template>
-  <aside class="side">
-    <div class="brand" data-drag>
-      <div class="logo"><Icon name="contact" :size="18" /></div>
-      Kith
+  <nav class="side" aria-label="Lists">
+    <div ref="bar" class="bar topline" data-drag>
+      <Ib icon="menu" tip="Menu" keys="F10" data-main @click="main" /><span class="letter" data-tip="Kith">K</span><span class="name" data-drag>Kith</span>
+      <Ib v-if="google" :icon="google.icon" :tip="google.tip" :keys="google.keys" :class="{ toned: google.tone, turning: s.sync === 'running' }" :style="google.tone && { '--tone': google.tone }" tabindex="-1" @click="google.run" />
     </div>
-    <div class="nav-scroll">
-      <button class="nav-item" :class="{ active: group === 'all' }" @click="setGroup('all')"><Icon name="users-round" /> All contacts <span class="count">{{ state.total }}</span></button>
-      <button class="nav-item" :class="{ active: group === 'favorites' }" @click="setGroup('favorites')"><Icon name="star" /> Favorites</button>
-      <button class="nav-item" :class="{ active: group === 'birthdays' }" @click="setGroup('birthdays')"><Icon name="cake" /> Birthdays</button>
-      <button class="nav-item" :class="{ active: group === 'recent' }" @click="setGroup('recent')"><Icon name="clock3" /> Recently added</button>
-
-      <div class="nav-title">Labels</div>
-      <template v-for="l in state.labels" :key="l.name">
-        <div v-if="renaming === l.name" class="nav-item active">
-          <Icon name="tag" />
-          <input v-model="newName" class="input rename-input" @keydown.enter.prevent="finishRename(true)" @keydown.esc.stop.prevent="finishRename(false)" @blur="finishRename(true)" />
-        </div>
-        <button v-else class="nav-item" :class="{ active: group === 'label:' + l.name }" v-context="() => labelMenu(l)" @click="setGroup('label:' + l.name)">
-          <Icon name="tag" /> {{ l.name }} <span class="count">{{ l.count }}</span>
-        </button>
+    <Scroll ref="box" @keydown="keys">
+      <div ref="blob" class="blob"></div>
+      <template v-for="x in sections" :key="x.key">
+        <button v-if="titled(x)" class="sidetitle" :class="{ shut: shut(x) }" @click="fold(x)" @contextmenu="x.add ? contextMenu($event, [{ text: x.add[0], icon: 'plus', run: x.add[1] }]) : $event.preventDefault()"><span>{{ x.key }}</span><Icon name="down" /></button>
+        <div class="fold" :class="{ shut: titled(x) && shut(x) }"><div style="position: relative">
+          <div v-if="narrow && x.many && x.rows.length" class="siderow" :data-tip="x.key" @click="manyMenu($event, x)"><Icon :name="x.many" :color="x.rows[0].color" /></div>
+          <div v-for="r in shown(x)" :key="r.view" class="siderow" :class="{ on: r.view === s.view, into: drag.over === r.view, lifted: drag.row === r.view }" :data-view="r.view" :tabindex="r.view === s.view ? 0 : -1" :data-tip="narrow ? [r.name, r.count].filter(Boolean).join(' · ') : null" :data-cut="narrow ? null : ''" role="link" :aria-current="r.view === s.view" @pointerdown="down($event, r, x)" @contextmenu="right($event, r, x)">
+            <Icon :name="r.icon" :color="r.color" /><span class="cut">{{ r.name }}</span><span v-if="r.count" class="count" :class="{ warn: r.warn }">{{ r.count }}</span>
+          </div>
+          <button v-if="x.add && !x.rows.length && !narrow" class="siderow small" style="width: 100%" @click="x.add[1]()"><Icon name="plus" /><span class="cut">{{ x.add[0] }}</span></button>
+          <div v-if="drag.slot && x.rows[0]?.view === drag.slot.view" class="slot" :style="{ top: drag.slot.top + 'px' }"></div>
+        </div></div>
       </template>
-      <button class="nav-item" :class="{ active: group === 'nolabel' }" @click="setGroup('nolabel')"><Icon name="folder" /> No label</button>
-
-      <div class="nav-title">Tools</div>
-      <button class="nav-item" @click="state.dialog = 'duplicates'"><Icon name="merge" /> Find duplicates</button>
-      <button class="nav-item" @click="importFile"><Icon name="download" /> Import vCard…</button>
-      <button class="nav-item" @click="exportAll"><Icon name="upload" /> Export all…</button>
-      <button class="nav-item" @click="state.dialog = 'trash'"><Icon name="trash" /> Trash</button>
-    </div>
-    <div class="row" style="padding: 10px 6px 0; border-top: 1px solid var(--border); margin-top: 8px">
-      <button class="nav-item" style="flex: 1; min-width: 0" v-context="syncMenu" :title="g.signed_in ? 'Sync with Google now' : 'Set up Google sync'" @click="sync">
-        <Icon :name="g.signed_in ? 'cloud' : 'cloud-off'" :class="{ spin: state.syncing }" />
-        <span style="min-width: 0; overflow: hidden">
-          <div style="font-weight: 600; color: var(--text); white-space: nowrap; text-overflow: ellipsis; overflow: hidden">{{ g.signed_in ? g.account || 'Google' : 'Google sync' }}</div>
-          <div style="font-size: 12px; color: var(--faint)">{{ g.signed_in ? ago : 'Not connected' }}</div>
-        </span>
-      </button>
-      <button class="btn ghost icon" title="Settings" @click="state.dialog = 'settings'"><Icon name="settings" /></button>
-    </div>
-  </aside>
+    </Scroll>
+    <div class="sideend"><button class="siderow" style="width: 100%" data-tip="Wide sidebar" data-keys="F9" aria-label="Wide sidebar" @click="$emit('narrow')"><Icon name="side-open" /></button></div>
+  </nav>
 </template>
-
-<style scoped>
-.spin { animation: spin 1s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
+<style>
+.turning .i { animation: round var(--m-round) linear infinite; }
+.bar [data-main] .i svg { stroke-width: 2; }
 </style>

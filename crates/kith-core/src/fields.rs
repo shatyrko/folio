@@ -27,9 +27,9 @@ pub const FIELDS: &[FieldDef] = &[
     // Name
     f!("name.given", "First name", "Name", "user", req),
     f!("name.family", "Last name", "Name", "user", req),
-    f!("name.prefix", "Title (Dr., Ms.)", "Name", "badge"),
+    f!("name.prefix", "Title (Dr., Ms.)", "Name", "user-round"),
     f!("name.middle", "Middle name", "Name", "user"),
-    f!("name.suffix", "Suffix (Jr., PhD)", "Name", "badge"),
+    f!("name.suffix", "Suffix (Jr., PhD)", "Name", "user-round"),
     f!("name.maiden", "Maiden name", "Name", "user"),
     f!("name.phonetic", "Phonetic name", "Name", "speech"),
     f!("nicknames", "Nickname", "Name", "smile"),

@@ -9,5 +9,7 @@ export default defineConfig({
     strictPort: true,
     host: '127.0.0.1',
     watch: { ignored: ['**/src-tauri/**', '**/crates/**', '**/target/**'] },
+    // in a browser: the engine of `cargo run -p kith-core --example serve`
+    proxy: { '/api': `http://127.0.0.1:${process.env.KITH_PORT ?? 1432}` },
   },
 });

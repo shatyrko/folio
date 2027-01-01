@@ -16,12 +16,13 @@ Type=Application
 Name=Kith
 GenericName=Contacts
 Comment=A modern address book that syncs with Google Contacts
-Exec=$HOME/.local/bin/kith
+Exec=$HOME/.local/bin/kith %f
 Icon=kith
 Categories=Office;ContactManagement;
 StartupWMClass=kith
 Keywords=contacts;address book;people;vcard;google;
 MimeType=text/vcard;text/x-vcard;
+StartupNotify=true
 DESKTOP
 update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true
 echo "Installed: $HOME/.local/bin/kith"

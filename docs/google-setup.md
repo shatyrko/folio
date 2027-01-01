@@ -56,10 +56,10 @@ the first time you sign in Google shows **"Google hasn't verified this app"**. T
 
 ## 6. Paste them into Kith
 
-1. In Kith click the **gear** at the bottom left (Settings) and scroll to **Google Contacts**.
-2. Paste the **Client ID** and the **Client secret** and click **Save**.
-3. Click **Connect Google account**. Your browser opens Google's page; choose your account, confirm the "unverified app" notice (step 4), keep the **contacts** permission ticked and continue. The browser tab then says Kith is connected and you can close it.
-4. Click **Preview what a sync would do** to see the plan, then **Sync now**. This first sync only **reads** from Google (the switch "Send my changes to Google" is off). Look through your contacts; when you are happy, switch it on.
+1. In Kith open the main menu at the top left, **Settings…** (Ctrl+,), and there **Google Contacts**.
+2. Paste the **Client ID** and the **Client secret**.
+3. Click **Connect Account**. Your browser opens Google's page; choose your account, confirm the "unverified app" notice (step 4), keep the **contacts** permission ticked and continue. The browser tab then says Kith is connected and you can close it.
+4. Click **Show What Would Happen** to see the plan, then **Sync Now**. This first sync only **reads** from Google (the switch "Send my changes to Google" is off). Look through your contacts; when you are happy, switch it on.
 
 ## Good to know
 
@@ -67,6 +67,6 @@ the first time you sign in Google shows **"Google hasn't verified this app"**. T
 * **Where the sign-in is kept.** The long-lived refresh token goes into your desktop's keyring (Secret Service: GNOME Keyring, KWallet, KeePassXC…). If none is available it is written to `~/.config/kith/google-token.json` with mode `0600`.
 * **"Sign in again" every week?** Your project is still in **Testing**; go back to step 4. If you were signed in while in Testing, sign in once more after publishing.
 * **"Access blocked" or "Error 403: access_denied".** In Testing mode your account must be a test user (step 4), or publish the app.
-* **Revoking access.** Sign out in Kith, or remove Kith at <https://myaccount.google.com/permissions>. Deleting the Cloud project also ends it.
+* **Revoking access.** Click **Disconnect…** in Kith, or remove Kith at <https://myaccount.google.com/permissions>. Deleting the Cloud project also ends it.
 * **Quotas.** Google allows roughly one write per second per user. A first upload of thousands of contacts therefore takes a while; Kith paces itself and retries when Google asks it to slow down.
 * **Safety net.** Kith writes a backup of your whole address book before the first change of every sync, and moves contacts deleted on Google to its own trash. Contacts deleted in Kith are only deleted on Google if you switch that on. Anything deleted on Google stays in Google's trash for 30 days (<https://contacts.google.com/> > **Trash**).

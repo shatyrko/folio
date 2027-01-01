@@ -1,28 +1,15 @@
 <script setup>
-import { MONTHS } from '../util.js';
-// a date with an optional year: { month, day, year }
-const props = defineProps({ modelValue: Object });
-function year(e) {
-  const v = parseInt(e.target.value, 10);
-  props.modelValue.year = Number.isFinite(v) && v > 0 ? v : null;
-}
-function day(e) {
-  const v = parseInt(e.target.value, 10);
-  props.modelValue.day = Number.isFinite(v) ? Math.min(31, Math.max(0, v)) : 0;
-}
+// A day, a month and, if you know it, a year.
+import { MONTHS } from '../words.js';
+import Pick from './Pick.vue';
+const p = defineProps({ d: Object });
+const months = MONTHS.map((m, i) => [i + 1, m, 'calendar']);
+const num = (v, max) => { const n = parseInt(v, 10); return n > 0 && n <= max ? n : null; };
 </script>
-
 <template>
-  <div class="dt">
-    <input class="input" type="number" min="1" max="31" placeholder="Day" :value="modelValue.day || ''" @input="day" />
-    <select class="select" v-model.number="modelValue.month">
-      <option :value="0">Month</option>
-      <option v-for="(m, i) in MONTHS" :key="m" :value="i + 1">{{ m }}</option>
-    </select>
-    <input class="input" type="number" min="1" max="2100" placeholder="Year (optional)" :value="modelValue.year || ''" @input="year" />
+  <div class="line" style="gap: 6px">
+    <input class="field" style="flex: 0 0 52px" :value="d.day || ''" placeholder="Day" aria-label="Day" inputmode="numeric" maxlength="2" @input="d.day = num($event.target.value, 31) ?? 0" />
+    <Pick :model-value="d.month || ''" :options="[['', 'Month', 'calendar'], ...months]" label="Month" class="grow" @update:model-value="d.month = $event || 0" />
+    <input class="field" style="flex: 0 0 64px" :value="d.year || ''" placeholder="Year" aria-label="Year" inputmode="numeric" maxlength="4" @input="d.year = $event.target.value.length === 4 ? num($event.target.value, 9999) : null" />
   </div>
 </template>
-
-<style scoped>
-.dt { display: grid; grid-template-columns: 80px 1fr 150px; gap: 8px; }
-</style>

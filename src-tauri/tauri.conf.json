@@ -16,10 +16,11 @@
         "title": "Kith",
         "width": 1180,
         "height": 780,
-        "minWidth": 900,
+        "minWidth": 860,
         "minHeight": 560,
-        "backgroundColor": "#141420",
         "center": true,
+        "transparent": true,
+        "visible": false,
         "decorations": false
       }
     ],

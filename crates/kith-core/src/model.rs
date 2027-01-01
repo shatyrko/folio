@@ -77,6 +77,17 @@ pub struct LabeledDate {
     pub day: u8,
 }
 
+/// One line of the contact log: when you were in touch, how, and what it was about.
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(default)]
+pub struct LogEntry {
+    /// "2026-12-31"
+    pub date: String,
+    /// "call", "meeting", "message", "email", "gift" or "note"
+    pub kind: String,
+    pub text: String,
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(default)]
 pub struct Contact {
@@ -114,6 +125,12 @@ pub struct Contact {
     pub kind: String,
     /// Free fields: label = the name you give it.
     pub custom: Vec<Labeled>,
+    /// When you were in touch. Stays on this computer: Google has no place for it.
+    pub log: Vec<LogEntry>,
+    /// Keep in touch: how many days may pass without a word (0 = no reminder). Stays on this computer.
+    pub every_days: u32,
+    /// A made-up test contact: never sent to Google, and removed by "Remove test contacts".
+    pub sample: bool,
     /// vCard lines Kith does not know, kept as they were so that nothing is lost on a round trip.
     pub extra: Vec<String>,
     /// Unix seconds.
@@ -149,6 +166,9 @@ impl Default for Contact {
             favorite: false,
             kind: String::new(),
             custom: vec![],
+            log: vec![],
+            every_days: 0,
+            sample: false,
             extra: vec![],
             created: 0,
             updated: 0,
@@ -158,6 +178,38 @@ impl Default for Contact {
 
 pub fn now() -> u64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
+}
+
+static UTC_OFFSET: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
+
+/// Seconds to add to UTC to get the time on the wall here. The window knows it and says it at the start.
+pub fn set_utc_offset(seconds: i64) {
+    UTC_OFFSET.store(seconds, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Today here, in days since 1970.
+pub fn today() -> i64 {
+    (now() as i64 + UTC_OFFSET.load(std::sync::atomic::Ordering::Relaxed)).div_euclid(86400)
+}
+
+/// The day of a time stamp, here, in days since 1970.
+pub fn day_of(t: u64) -> i64 {
+    (t as i64 + UTC_OFFSET.load(std::sync::atomic::Ordering::Relaxed)).div_euclid(86400)
+}
+
+/// "2026-12-31" to days since 1970.
+pub fn day_from_iso(s: &str) -> Option<i64> {
+    let mut it = s.trim().splitn(3, '-');
+    let (y, m, d) = (it.next()?.parse().ok()?, it.next()?.parse().ok()?, it.next()?.parse().ok()?);
+    if !(1..=12).contains(&m) || !(1..=31).contains(&d) {
+        return None;
+    }
+    Some(crate::vcard::days_from_civil(y, m, d))
+}
+
+pub fn iso_from_day(day: i64) -> String {
+    let (y, m, d) = crate::vcard::civil_from_days(day);
+    format!("{:04}-{:02}-{:02}", y, m, d)
 }
 
 pub fn new_id() -> String {
@@ -172,7 +224,14 @@ impl Contact {
 
     /// Days until the next birthday (0 = today) and the age that turns, given today's date as days since 1970.
     pub fn next_birthday(&self, today: i64) -> Option<(i64, Option<u16>)> {
-        let b = self.birthday().filter(|b| b.month > 0 && b.day > 0)?;
+        Self::next_time(self.birthday()?, today)
+    }
+
+    /// Days until a date comes round again (0 = today) and how many years it will be.
+    pub fn next_time(b: &LabeledDate, today: i64) -> Option<(i64, Option<u16>)> {
+        if b.month == 0 || b.day == 0 {
+            return None;
+        }
         let (y, _, _) = crate::vcard::civil_from_days(today);
         // 29 February in a year without one falls on 1 March (the day arithmetic does that by itself)
         let mut when = crate::vcard::days_from_civil(y, b.month as i64, b.day as i64);
@@ -182,6 +241,25 @@ impl Contact {
             when = crate::vcard::days_from_civil(year, b.month as i64, b.day as i64);
         }
         Some((when - today, b.year.map(|by| (year - by as i64).max(0) as u16)))
+    }
+
+    /// The date that comes next, of all dates of this contact.
+    pub fn next_date(&self, today: i64) -> Option<(i64, Option<u16>, &LabeledDate)> {
+        self.dates.iter().filter_map(|d| Self::next_time(d, today).map(|(n, y)| (n, y, d))).min_by_key(|(n, _, _)| *n)
+    }
+
+    /// The day of the last entry in the log that was a real contact (a note is not one).
+    pub fn last_contact(&self) -> Option<i64> {
+        self.log.iter().filter(|l| l.kind != "note").filter_map(|l| day_from_iso(&l.date)).max()
+    }
+
+    /// Keep in touch: days until it is time again (negative = overdue). None without a reminder.
+    pub fn touch_in(&self, today: i64) -> Option<i64> {
+        if self.every_days == 0 {
+            return None;
+        }
+        let since = self.last_contact().unwrap_or_else(|| day_of(self.created));
+        Some(since + self.every_days as i64 - today)
     }
 
     pub fn is_org(&self) -> bool {
@@ -231,6 +309,9 @@ impl Contact {
         c.created = 0;
         c.updated = 0;
         c.favorite = false;
+        c.log.clear();
+        c.every_days = 0;
+        c.sample = false;
         c.extra.clear();
         c.phones.retain(|x| !x.value.is_empty());
         c.emails.retain(|x| !x.value.is_empty());

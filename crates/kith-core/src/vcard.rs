@@ -222,7 +222,7 @@ fn fold(line: &str) -> String {
 
 // ───────────────────────────── dates ─────────────────────────────
 
-fn parse_date(s: &str) -> Option<(Option<u16>, u8, u8)> {
+pub(crate) fn parse_date(s: &str) -> Option<(Option<u16>, u8, u8)> {
     let s = s.trim();
     let s = s.split(['T', ' ']).next().unwrap_or(s);
     let digits: String = s.chars().filter(|c| c.is_ascii_digit()).collect();
@@ -618,6 +618,13 @@ fn card_to_contact(lines: Vec<Line>) -> Contact {
                 c.favorite = v.trim() == "1";
                 favorite_seen = true;
             }
+            "X-KITH-LOG" => c.log.push(LogEntry {
+                date: l.param("DATE").unwrap_or("").to_string(),
+                kind: l.param("KIND").unwrap_or("note").to_lowercase(),
+                text: unescape(v),
+            }),
+            "X-KITH-TOUCH" => c.every_days = v.trim().parse().unwrap_or(0),
+            "X-KITH-SAMPLE" => c.sample = v.trim() == "1",
             "X-KITH-CREATED" => c.created = v.trim().parse().unwrap_or(0),
             "REV" => c.updated = parse_rev(v).unwrap_or(0),
             _ => {
@@ -659,6 +666,8 @@ fn card_to_contact(lines: Vec<Line>) -> Contact {
         let is_company = c.orgs.first().map(|o| o.company == fn_text).unwrap_or(false);
         if is_company {
             c.kind = "org".into();
+        } else if c.display_name(false) == fn_text {
+            // shown by a nickname, an e-mail or a number: that is no first and last name
         } else if let Some((fam, giv)) = fn_text.split_once(',') {
             c.name.family = fam.trim().into();
             c.name.given = giv.trim().into();
@@ -754,6 +763,36 @@ fn with_pref(params: String, pref: bool) -> String {
     } else {
         format!("{};TYPE=PREF", params)
     }
+}
+
+/// A short card for a QR code: what somebody needs to reach this contact, and nothing that is only for you. A code
+/// with much more than 400 bytes is too fine for the camera of a phone, so long ones leave out the last fields.
+pub fn write_short(c: &Contact) -> String {
+    let n = &c.name;
+    let mut lines = vec![format!("N:{};{};{};{};{}", escape(&n.family), escape(&n.given), escape(&n.middle), escape(&n.prefix), escape(&n.suffix)), format!("FN:{}", escape(&c.display_name(false)))];
+    let types = |label: &str| match label {
+        "mobile" => ";TYPE=CELL",
+        "home" => ";TYPE=HOME",
+        "work" => ";TYPE=WORK",
+        _ => "",
+    };
+    lines.extend(c.phones.iter().map(|p| format!("TEL{}:{}", types(&p.label), escape(&p.value))));
+    lines.extend(c.emails.iter().map(|e| format!("EMAIL{}:{}", types(&e.label), escape(&e.value))));
+    if let Some(o) = c.orgs.first() {
+        lines.extend((!o.company.is_empty()).then(|| format!("ORG:{}", escape(&o.company))));
+        lines.extend((!o.title.is_empty()).then(|| format!("TITLE:{}", escape(&o.title))));
+    }
+    lines.extend(c.urls.iter().map(|u| format!("URL:{}", escape(&u.value))));
+    lines.extend(c.addresses.iter().map(|a| format!("ADR{}:;{};{};{};{};{};{}", types(&a.label), escape(&a.extended), escape(&a.street), escape(&a.city), escape(&a.region), escape(&a.postcode), escape(&a.country))));
+    let mut out = String::from("BEGIN:VCARD\nVERSION:3.0\n");
+    for (i, l) in lines.iter().enumerate() {
+        // the name, and one way to reach them, always
+        if i < 3 || out.len() + l.len() < 400 {
+            out.push_str(l);
+            out.push('\n');
+        }
+    }
+    out + "END:VCARD"
 }
 
 pub fn write(c: &Contact) -> String {
@@ -893,6 +932,16 @@ pub fn write(c: &Contact) -> String {
     if c.favorite {
         o.plain("X-KITH-FAVORITE", "", "1");
     }
+    for l in &c.log {
+        let word = |s: &str| s.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-').collect::<String>();
+        o.plain("X-KITH-LOG", &format!("DATE={};KIND={}", word(&l.date), word(&l.kind)), &escape(&l.text));
+    }
+    if c.every_days > 0 {
+        o.plain("X-KITH-TOUCH", "", &c.every_days.to_string());
+    }
+    if c.sample {
+        o.plain("X-KITH-SAMPLE", "", "1");
+    }
     if c.created > 0 {
         o.plain("X-KITH-CREATED", "", &c.created.to_string());
     }
@@ -1028,6 +1077,9 @@ mod tests {
         c.dates = vec![LabeledDate { label: "birthday".into(), year: Some(1990), month: 2, day: 28 }, LabeledDate { label: "first met".into(), year: None, month: 7, day: 4 }];
         c.notes = "a\nb;c,d\\e".into();
         c.photo = Some("data:image/png;base64,iVBORw0KGgo=".into());
+        c.log = vec![LogEntry { date: "2026-12-01".into(), kind: "call".into(), text: "Talked about; the, trip\nto Oslo".into() }];
+        c.every_days = 30;
+        c.sample = true;
         let back = &parse(&write(&c))[0];
         assert_eq!(back.name, c.name);
         assert_eq!(back.orgs, c.orgs);
@@ -1044,5 +1096,8 @@ mod tests {
         assert_eq!(back.notes, c.notes);
         assert_eq!(back.photo, c.photo);
         assert_eq!(back.id, c.id);
+        assert_eq!(back.log, c.log);
+        assert_eq!((back.every_days, back.sample), (30, true));
+        assert!(back.extra.is_empty(), "{:?}", back.extra);
     }
 }

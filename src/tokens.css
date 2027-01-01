@@ -1,0 +1,305 @@
+/* Written by tools/tokens.mjs from the design board of the guidelines. Change the values there, not here. */
+:root { --step: 0pt; }
+:root {
+  --win-corner: 12px;
+  --top-margin: 12px;
+  --top-height: 40px;
+  --sheet-inset: 10px;
+  --sheet-left: 4px;
+  --sheet-corner: 16px;
+  --side-narrow: 54px;
+  --side-pad: 10px;
+  --side-gap: 8px;
+  --side-line: 32px;
+  --side-inpad: 8px;
+  --side-icon: 17px;
+  --side-icongap: 9px;
+  --side-title: 36px;
+  --bar-corner: 20px;
+  --bar-button: 30px;
+  --bar-pad: 4px;
+  --bar-gap: 6px;
+  --list-pad: 10px;
+  --list-gap: 10px;
+  --list-row: 52px;
+  --list-one: 34px;
+  --list-rowgap: 1px;
+  --list-inpad: 10px;
+  --list-icon: 24px;
+  --list-icongap: 12px;
+  --list-linegap: 1px;
+  --list-mark: 14px;
+  --list-markgap: 6px;
+  --search-height: 30px;
+  --search-pad: 9px;
+  --btn-height: 30px;
+  --btn-pad: 12px;
+  --btn-gap: 8px;
+  --btn-round: 32px;
+  --btn-roundpage: 30px;
+  --btn-roundicon: 16px;
+  --icon-button: 30px;
+  --icon-size: 17px;
+  --page-pad: 28px;
+  --page-max: 720px;
+  --page-gap: 18px;
+  --page-icon: 32px;
+  --page-icongap: 11px;
+  --page-label: 146px;
+  --page-row: 42px;
+  --page-pillheight: 26px;
+  --tag-corner: 6px;
+  --field-height: 30px;
+  --menu-pad: 5px;
+  --menu-line: 28px;
+  --menu-inpad: 10px;
+  --menu-icon: 17px;
+  --menu-icongap: 10px;
+  --menu-sep: 5px;
+  --dialog-strip: 40px;
+  --dialog-pad: 20px;
+  --set-width: 930px;
+  --set-nav: 210px;
+  --set-row: 46px;
+  --set-pad: 14px;
+  --set-gap: 8px;
+  --card-corner: 10px;
+  --switch-width: 36px;
+  --switch-height: 22px;
+  --switch-gap: 2.5px;
+  --tick-size: 16px;
+  --tick-corner: 4px;
+  --tick-gap: 8px;
+  --seg-height: 30px;
+  --seg-inset: 3px;
+  --number-button: 24px;
+  --area-height: 88px;
+  --ring-size: 16px;
+  --ring-width: 2px;
+  --tip-corner: 7px;
+  --tip-pad: 8px;
+  --toast-corner: 10px;
+  --toast-bottom: 20px;
+  --note-corner: 10px;
+  --note-pad: 12px;
+  --run-width: 300px;
+  --thumb-width: 4px;
+  --thumb-over: 8px;
+  --text-title: calc(12pt + var(--step));
+  --text-heading: calc(12pt + var(--step));
+  --text-base: calc(10pt + var(--step));
+  --text-small: calc(9pt + var(--step));
+  --text-tiny: calc(8.5pt + var(--step));
+  --weight-title: 600;
+  --weight-name: 500;
+  --weight-section: 500;
+  --g-frost: 62;
+  --m-fold: 200ms;
+  --m-foldcurve: cubic-bezier(.33, 1, .68, 1);
+  --m-menu: 150ms;
+  --m-menucurve: linear;
+  --m-round: 750ms;
+  --m-thumb: 200ms;
+}
+:root[data-compact] {
+  --side-line: 25px;
+  --side-title: 28px;
+  --list-row: 40px;
+  --list-one: 26px;
+  --search-height: 26px;
+  --btn-height: 26px;
+  --btn-round: 28px;
+  --btn-roundpage: 26px;
+  --icon-button: 26px;
+  --page-row: 32px;
+  --page-pillheight: 23px;
+  --field-height: 26px;
+  --menu-line: 22px;
+  --menu-sep: 3px;
+  --set-row: 34px;
+  --seg-height: 26px;
+}
+:root[data-look=simple] {
+  --side-corner: 6px;
+  --list-corner: 8px;
+  --search-corner: 8px;
+  --btn-corner: 6px;
+  --icon-corner: 6px;
+  --field-corner: 6px;
+  --menu-corner: 10px;
+  --menu-linecorner: 5px;
+  --dialog-corner: 12px;
+  --seg-corner: 8px;
+}
+:root[data-look=glass] {
+  --side-corner: 10px;
+  --list-corner: 10px;
+  --search-corner: 20px;
+  --btn-corner: 20px;
+  --icon-corner: 20px;
+  --field-corner: 9px;
+  --menu-corner: 12px;
+  --menu-linecorner: 7px;
+  --dialog-corner: 18px;
+  --seg-corner: 20px;
+}
+:root[data-theme=dark] {
+  --c-window: #232327;
+  --c-pane: #1b1b1e;
+  --c-pillover: #3a3a41;
+  --c-plate: #3a3a41;
+  --c-hoveredge: #ffffff26;
+  --c-sidesel: #36363d;
+  --c-stripe: #ffffff09;
+  --c-text: #ebebef;
+  --c-link: #8db4ff;
+  --c-danger: #ff8a8a;
+  --c-warn: #f0a44b;
+  --c-good: #56c27f;
+  --c-star: #f0b44c;
+  --c-on: #2fb457;
+  --c-off: #4d4d57;
+  --c-tick: #1e1e2e;
+  --a-rowend: 7;
+  --a-side: 34;
+  --g-button: 15;
+  --g-buttonover: 28;
+  --g-main: 50;
+  --g-mainover: 68;
+  --g-red: 30;
+  --g-redover: 48;
+  --g-body: #0c0c1268;
+  --g-sheettop: #1a1a209e;
+  --g-sheetend: #101016b2;
+  --g-fieldtop: #00000064;
+  --g-fieldend: #00000038;
+  --g-fieldedge: #ffffff2e;
+  --g-set: #00000033;
+  --accent-lavender: #b4befe;
+  --accent-violet: #cba6f7;
+  --accent-blue: #89b4fa;
+  --accent-teal: #94e2d5;
+  --accent-green: #a6e3a1;
+  --accent-yellow: #f9e2af;
+  --accent-orange: #fab387;
+  --accent-red: #f38ba8;
+  --accent-pink: #f5c2e7;
+  --accent-gray: #babac4;
+}
+:root[data-theme=light] {
+  --c-window: #f4f4f7;
+  --c-pane: #ffffff;
+  --c-pillover: #dadae1;
+  --c-plate: #e3e3e9;
+  --c-hoveredge: #0000001a;
+  --c-sidesel: #e3e3e9;
+  --c-stripe: #f7f7fa;
+  --c-text: #1c1c21;
+  --c-link: #1f5fd0;
+  --c-danger: #b92b2b;
+  --c-warn: #b86614;
+  --c-good: #277e4b;
+  --c-star: #c77d0a;
+  --c-on: #34c759;
+  --c-off: #cfcfd8;
+  --c-tick: #1e1e2e;
+  --a-rowend: 8;
+  --a-side: 0;
+  --g-button: 62;
+  --g-buttonover: 92;
+  --g-main: 62;
+  --g-mainover: 80;
+  --g-red: 22;
+  --g-redover: 40;
+  --g-body: #ffffff76;
+  --g-sheettop: #ffffffb2;
+  --g-sheetend: #fafaffc6;
+  --g-fieldtop: #ffffff78;
+  --g-fieldend: #ffffffbe;
+  --g-fieldedge: #0000002c;
+  --g-set: #ffffff8c;
+  --accent-lavender: #7287fd;
+  --accent-violet: #a97bf5;
+  --accent-blue: #5b9bf8;
+  --accent-teal: #3fbfb0;
+  --accent-green: #6cc267;
+  --accent-yellow: #e5b04a;
+  --accent-orange: #fb8c4a;
+  --accent-red: #ee7f93;
+  --accent-pink: #ec8fd0;
+  --accent-gray: #a0a0ac;
+}
+:root[data-look=simple][data-theme=dark] {
+  --c-card: #29292e;
+  --c-dialog: #1b1b1e;
+  --c-bar: #29292e;
+  --c-baredge: #3a3a41;
+  --c-border: #3a3a41;
+  --c-divider: #2b2b30;
+  --c-pill: #2d2d33;
+  --c-hover: #29292e;
+  --c-menuover: #404045;
+  --c-label: #a3a3ad;
+  --c-info: #8a8a95;
+  --c-onaccent: #1e1e2e;
+  --c-dim: #00000078;
+  --a-row: 22;
+}
+:root[data-look=simple][data-theme=light] {
+  --c-card: #ffffff;
+  --c-dialog: #ffffff;
+  --c-bar: #ffffff;
+  --c-baredge: #dadae1;
+  --c-border: #dadae1;
+  --c-divider: #ebebef;
+  --c-pill: #f0f0f4;
+  --c-hover: #efeff3;
+  --c-menuover: #ededed;
+  --c-label: #62626c;
+  --c-info: #73737e;
+  --c-onaccent: #1e1e2e;
+  --c-dim: #0000004f;
+  --a-row: 20;
+}
+:root[data-look=glass][data-theme=dark] {
+  --c-card: #181820a6;
+  --c-dialog: #18182096;
+  --c-bar: #00000047;
+  --c-baredge: #ffffff3d;
+  --c-border: #ffffff2b;
+  --c-divider: #ffffff17;
+  --c-pill: #ffffff1a;
+  --c-hover: #00000052;
+  --c-menuover: #ffffff1f;
+  --c-label: #c3c3cd;
+  --c-info: #b0b0bb;
+  --c-onaccent: #ebebef;
+  --c-dim: #00000078;
+  --a-row: 26;
+}
+:root[data-look=glass][data-theme=light] {
+  --c-card: #ffffffb3;
+  --c-dialog: #fafaffc4;
+  --c-bar: #ffffff8c;
+  --c-baredge: #00000029;
+  --c-border: #00000024;
+  --c-divider: #00000014;
+  --c-pill: #00000012;
+  --c-hover: #ffffff78;
+  --c-menuover: #00000014;
+  --c-label: #4a4a54;
+  --c-info: #5a5a65;
+  --c-onaccent: #1c1c21;
+  --c-dim: #0000002e;
+  --a-row: 24;
+}
+:root[data-accent=lavender] { --accent: var(--accent-lavender); }
+:root[data-accent=violet] { --accent: var(--accent-violet); }
+:root[data-accent=blue] { --accent: var(--accent-blue); }
+:root[data-accent=teal] { --accent: var(--accent-teal); }
+:root[data-accent=green] { --accent: var(--accent-green); }
+:root[data-accent=yellow] { --accent: var(--accent-yellow); }
+:root[data-accent=orange] { --accent: var(--accent-orange); }
+:root[data-accent=red] { --accent: var(--accent-red); }
+:root[data-accent=pink] { --accent: var(--accent-pink); }
+:root[data-accent=gray] { --accent: var(--accent-gray); }

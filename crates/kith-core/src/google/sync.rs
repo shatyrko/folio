@@ -368,7 +368,7 @@ impl Engine<'_> {
     /// Saves the whole book once, before the first change of this run.
     fn backup(&mut self) -> Result<()> {
         if !self.dry() && !self.backed_up {
-            self.store.backup(10)?;
+            self.store.backup(self.store.keep_backups)?;
             self.backed_up = true;
         }
         Ok(())
@@ -826,7 +826,8 @@ impl Engine<'_> {
         let mut update_ids = vec![];
         for id in &ids {
             let Some(c) = self.store.get(id) else { continue };
-            if c.is_blank() {
+            // test contacts stay here
+            if c.is_blank() || c.sample {
                 continue;
             }
             match self.state.link(id) {

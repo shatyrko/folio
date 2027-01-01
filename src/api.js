@@ -1,45 +1,67 @@
-// The only place that talks to the backend. In the Tauri window it calls the Rust commands; in a plain browser
-// (npm run dev) it uses mock.js with invented demo people, so the UI can be worked on without real data.
-import { mockApi } from './mock.js';
+// The way to the engine. In the app that is Tauri, in a browser the test server (crates/kith-core/examples/serve.rs).
+export const inApp = '__TAURI_INTERNALS__' in window;
 
-const inTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
-
-async function real() {
-  const { invoke } = await import('@tauri-apps/api/core');
-  const call = (cmd, args) => invoke(cmd, args);
-  return {
-    list: (query) => call('list_contacts', { query }),
-    get: (id) => call('get_contact', { id }),
-    photo: (id) => call('get_photo', { id }),
-    save: (contact) => call('save_contact', { contact }),
-    remove: (id) => call('delete_contact', { id }),
-    favorite: (id, on) => call('set_favorite', { id, on }),
-    labels: () => call('labels'),
-    renameLabel: (from, to) => call('rename_label', { from, to }),
-    catalog: () => call('field_catalog'),
-    settings: () => call('get_settings'),
-    saveSettings: (settings) => call('save_settings', { settings }),
-    importVcf: (path) => call('import_vcf', { path }),
-    exportVcf: (path, ids) => call('export_vcf', { path, ids }),
-    duplicates: () => call('duplicates'),
-    merge: (ids) => call('merge_contacts', { ids }),
-    trash: () => call('trash'),
-    restore: (id) => call('restore_contact', { id }),
-    emptyTrash: () => call('empty_trash'),
-    stats: () => call('stats'),
-    googleStatus: () => call('google_status'),
-    googleLogin: () => call('google_login'),
-    googleSync: (dryRun) => call('google_sync', { dryRun }),
-    googleLogout: () => call('google_logout'),
-    openUrl: async (url) => (await import('@tauri-apps/plugin-opener')).openUrl(url),
-    pickOpen: async () => (await import('@tauri-apps/plugin-dialog')).open({ multiple: false, filters: [{ name: 'vCard', extensions: ['vcf'] }] }),
-    pickSave: async (name) => (await import('@tauri-apps/plugin-dialog')).save({ defaultPath: name, filters: [{ name: 'vCard', extensions: ['vcf'] }] }),
-  };
+let invoke;
+export async function call(name, args = {}) {
+  if (!inApp) {
+    const r = await fetch('/api', { method: 'POST', body: JSON.stringify({ name, args }) }).then((r) => r.json());
+    if ('error' in r) throw new Error(r.error);
+    return r.ok;
+  }
+  invoke ??= (await import('@tauri-apps/api/core')).invoke;
+  try {
+    return name.startsWith('google_') || name.startsWith('shell_') ? await invoke(name, args) : await invoke('call', { name, args });
+  } catch (e) {
+    throw new Error(String(e?.message ?? e));
+  }
 }
 
-let impl = null;
-export async function getApi() {
-  if (!impl) impl = inTauri ? await real() : mockApi;
-  return impl;
+// Choosing files: a real window of the desktop. In a browser a test can give the answer in `window.pickFile`.
+const VCARD = { name: 'Contacts', extensions: ['vcf', 'vcard', 'csv'] };
+export async function openFile(filters = [VCARD]) {
+  if (!inApp) return window.pickFile?.() ?? null;
+  return (await import('@tauri-apps/plugin-dialog')).open({ multiple: false, filters });
 }
-export const isMock = !inTauri;
+export async function saveFile(defaultPath, name, ext) {
+  if (!inApp) return window.pickFile?.() ?? null;
+  return (await import('@tauri-apps/plugin-dialog')).save({ defaultPath, filters: [{ name, extensions: [ext] }] });
+}
+export async function openUrl(url) {
+  if (!inApp) return window.open(url, '_blank', 'noopener');
+  return (await import('@tauri-apps/plugin-opener')).openUrl(url);
+}
+
+// The window. In a browser there is none, so nothing happens.
+let cur;
+const win = async () => (cur ??= (await import('@tauri-apps/api/window')).getCurrentWindow());
+const ask = (f, other) => async (...a) => (inApp ? (await win())[f](...a) : other);
+export const shell = {
+  show: ask('show'), minimize: ask('minimize'), destroy: ask('destroy'), toggleMaximize: ask('toggleMaximize'), startDragging: ask('startDragging'), startResize: ask('startResizeDragging'),
+  isFullscreen: async () => (inApp ? (await win()).isFullscreen() : !!document.fullscreenElement),
+  setFullscreen: async (on) => (inApp ? (await win()).setFullscreen(on) : on ? document.documentElement.requestFullscreen() : document.exitFullscreen()),
+  onClose: async (f) => inApp && (await win()).onCloseRequested(f),
+  onResized: async (f) => (inApp ? (await win()).onResized(f) : window.addEventListener('resize', f)),
+  listen: async (name, f) => inApp && (await import('@tauri-apps/api/event')).listen(name, (e) => f(e.payload)),
+  async zoom(percent) {
+    if (inApp) {
+      await (await import('@tauri-apps/api/webview')).getCurrentWebview().setZoom(percent / 100);
+      // three panes have to fit next to each other, but the window never has to be larger than the screen
+      const { LogicalSize } = await import('@tauri-apps/api/dpi');
+      await (await win()).setMinSize(new LogicalSize(Math.min((860 * percent) / 100, screen.availWidth * 0.8), Math.min((560 * percent) / 100, screen.availHeight * 0.8)));
+    }
+    else document.documentElement.style.zoom = percent / 100;
+  },
+};
+
+export async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    // without permission for the clipboard the old way still works
+    const t = Object.assign(document.createElement('textarea'), { value: text });
+    document.body.append(t);
+    t.select();
+    document.execCommand('copy');
+    t.remove();
+  }
+}

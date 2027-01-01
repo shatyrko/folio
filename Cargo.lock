@@ -2055,6 +2055,8 @@ dependencies = [
 name = "kith"
 version = "0.1.0"
 dependencies = [
+ "gdkwayland-sys",
+ "gtk",
  "kith-core",
  "serde",
  "serde_json",
@@ -2062,6 +2064,7 @@ dependencies = [
  "tauri-build",
  "tauri-plugin-dialog",
  "tauri-plugin-opener",
+ "tempfile",
 ]
 
 [[package]]
